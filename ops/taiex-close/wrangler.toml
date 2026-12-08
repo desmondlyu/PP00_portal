@@ -1,0 +1,19 @@
+name = "pp00-portal-taiex-close"
+main = "worker.mjs"
+compatibility_date = "2026-11-30"
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "CLOSE_CHECKS"
+class_name = "CloseChecks"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CloseChecks"]
+
+[triggers]
+crons = []

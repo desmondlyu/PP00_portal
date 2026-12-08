@@ -1,4 +1,5 @@
 name: Deploy portal to GitHub Pages
+run-name: ${{ inputs.trade_date && format('TAIEX close {0}', inputs.trade_date) || github.event.head_commit.message || 'Deploy portal to GitHub Pages' }}
 
 on:
   push:
@@ -11,6 +12,11 @@ on:
     - cron: '45 5 * * 1-5'
     - cron: '30 6 * * 1-5'
   workflow_dispatch:
+    inputs:
+      trade_date:
+        description: 'Optional TWSE closing date (YYYY-MM-DD, Taiwan time)'
+        required: false
+        type: string
 
 permissions:
   actions: read
@@ -26,6 +32,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
+      TAIEX_TRADE_DATE: ${{ inputs.trade_date }}
       PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
@@ -33,6 +40,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate closing date and refresh main
+        if: inputs.trade_date != ''
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$TAIEX_TRADE_DATE" != "$(TZ=Asia/Taipei date +%F)" || "$(TZ=Asia/Taipei date +%H%M)" < 1330 ]]; then
+            echo "::error::Closing-date dispatch requires main, today's Taiwan date, and market close."
+            exit 1
+          fi
+          git fetch --depth=1 origin main
+          git switch --detach FETCH_HEAD
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -45,7 +62,11 @@ jobs:
       # 自動抓取最新 TWSE 加權指數資料並寫入 static/data/taiex.json（資料未變動時腳本會自動略過寫入）
       - name: Fetch latest TWSE stock data
         run: |
-          node tool/PP00_Gather/scripts/update_taiex.js || echo "TWSE fetch warning, continuing with existing cache"
+          if [[ -n "$TAIEX_TRADE_DATE" ]]; then
+            node tool/PP00_Gather/scripts/update_taiex.js
+          else
+            node tool/PP00_Gather/scripts/update_taiex.js || echo "TWSE fetch warning, continuing with existing cache"
+          fi
 
       # 若有新收盤數據，自動 commit 回 main 分支保持專案資料庫同步
       - name: Commit updated stock data
@@ -53,7 +74,18 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add tool/PP00_Gather/static/data/taiex.json
-          git diff --staged --quiet || (git commit -m "📈 自動更新台股大盤盤後指數 [skip ci]" && git push || echo "Push skipped")
+          if [[ -n "$TAIEX_TRADE_DATE" ]]; then
+            if ! git diff --staged --quiet; then
+              git commit -m "📈 自動更新台股大盤盤後指數 [skip ci]"
+              git push origin HEAD:refs/heads/main
+            fi
+            if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$(git rev-parse HEAD)" || "$TAIEX_TRADE_DATE" != "$(TZ=Asia/Taipei date +%F)" ]]; then
+              echo "::error::main or the Taiwan date changed during closing update."
+              exit 1
+            fi
+          else
+            git diff --staged --quiet || (git commit -m "📈 自動更新台股大盤盤後指數 [skip ci]" && git push || echo "Push skipped")
+          fi
 
       # The portal and tools are already built and committed as static files.
       - name: Stage website
