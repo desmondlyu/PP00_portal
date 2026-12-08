@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Datasheet 規格工作台</title>  <script type="module" crossorigin src="./assets/index-BGgcFFSG.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Bv5PrV0f.css">
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Datasheet 規格工作台</title>  <script type="module" crossorigin src="./assets/index-B3T-q8Zr.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BxRujU9K.css">
 </head>
 <body>
 <header class="top"><a href="./" class="brand"><span class="chip" aria-hidden="true">▦</span><span>PP00 - <strong>Datasheet PDF 轉 Excel</strong></span></a><span class="local"><i></i>瀏覽器內處理 <span id="build-version"></span></span></header>
@@ -11,7 +11,7 @@
 <label class="step" for="new-file">新版規格書 <span>必要</span></label>
 <label class="drop" id="drop-zone" for="new-file"><span class="file-icon" aria-hidden="true">＋</span><strong id="new-label">選擇或拖入 PDF</strong><small>文字型 PDF，合計上限 50 MB</small><input id="new-file" name="new_pdf" type="file" accept=".pdf,application/pdf" required></label>
 <label class="check"><input type="checkbox" id="compare">比對新舊版本</label>
-<div id="old-area" hidden><label class="step" for="old-file">舊版規格書</label><input id="old-file" name="old_pdf" type="file" accept=".pdf,application/pdf"><label class="field-label" for="old-pages">舊版指定頁碼（選填）</label><input id="old-pages" name="old_pages" placeholder="例如 169,170,171"></div>
+<div id="old-area" hidden><label class="step" for="old-file">舊版規格書</label><input id="old-file" name="old_pdf" type="file" accept=".pdf,application/pdf"><label class="field-label" for="old-pages">舊版指定頁碼（選填）</label><input id="old-pages" name="old_pages" placeholder="例如 169,170,171"><label class="check"><input type="checkbox" id="ignore-product">忽略產品名稱比對</label><p>勾選後只用規格類型、symbol、parameter、condition 配對，適合產品型號不同但規格相同的兩份規格書。</p></div>
 <details class="options"><summary>頁碼設定</summary><label class="field-label" for="pages">新版指定頁碼（選填）</label><input id="pages" name="pages" placeholder="例如 169,170,171"><p>留白自動偵測電性規格章節。指定頁碼請使用 PDF 檔案的實際頁次，可能與頁尾印刷頁碼不同。</p></details>
 <button class="primary convert" id="convert" type="submit">解析並預覽</button>
 <div class="session-actions"><button id="cancel" type="button" hidden>取消解析</button><button id="clear-session" type="button">清除檔案與結果</button></div>
