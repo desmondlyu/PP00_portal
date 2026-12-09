@@ -230,19 +230,40 @@ function shouldSkipWrite(existing, next) {
 }
 
 async function updateTaiex() {
+  const tradeDate = process.env.TAIEX_TRADE_DATE;
   let payload;
-  try {
-    payload = await fetchFromMIS();
-  } catch (misErr) {
-    console.warn(`⚠️ [TWSE] MIS 連線失敗 (${misErr.message})，自動降級至 OpenAPI...`);
+  if (tradeDate) {
+    const clock = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'short',
+    }).format(new Date());
+    const [today, time] = clock.split(' ');
+    if (tradeDate !== today || time < '13:30') {
+      throw new Error('目標交易日必須是台灣時間當日，且已收盤');
+    }
     payload = await fetchFromOpenAPI();
-  }
+    if (payload.date !== tradeDate.replaceAll('-', '/')) {
+      throw new Error('TWSE 尚未提供指定交易日的正式收盤資料');
+    }
+    const existing = readExistingPayload();
+    if (existing?.date > payload.date) {
+      throw new Error('既有資料日期晚於目標交易日');
+    }
+    if (existing?.date === payload.date && existing.value === payload.value &&
+        existing.statusText === payload.statusText && existing.hasData) return;
+  } else {
+    try {
+      payload = await fetchFromMIS();
+    } catch (misErr) {
+      console.warn(`⚠️ [TWSE] MIS 連線失敗 (${misErr.message})，自動降級至 OpenAPI...`);
+      payload = await fetchFromOpenAPI();
+    }
 
-  const existing = readExistingPayload();
-  const skipReason = shouldSkipWrite(existing, payload);
-  if (skipReason) {
-    console.log(`ℹ️ [TWSE] ${skipReason}`);
-    return;
+    const existing = readExistingPayload();
+    const skipReason = shouldSkipWrite(existing, payload);
+    if (skipReason) {
+      console.log(`ℹ️ [TWSE] ${skipReason}`);
+      return;
+    }
   }
 
   const targetDir = path.dirname(TARGET_FILE);
