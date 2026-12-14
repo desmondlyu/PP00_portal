@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict'
+const no=()=>{},elements=new Map(),frames=[]
+const ctx=new Proxy({measureText:()=>({width:20}),createLinearGradient:()=>({addColorStop:no})},{get:(obj,k)=>obj[k]??no})
+function el(){return {hidden:true,classList:{contains:()=>false,add:no,remove:no,toggle:no},style:{},children:[],getContext:()=>ctx,append(v){v.parent=this;this.children.push(v)},replaceChildren(){this.children=[]},focus:no,setAttribute:no,addEventListener:no,querySelectorAll:()=>[],contains:()=>true}}
+const $=id=>{if(!elements.has(id)){let v=el();v.children=[el(),el(),el()];v.firstChild=v.children[0];elements.set(id,v)}return elements.get(id)}
+const d={t:Date.now(),rev:0,self:14,fees:[],xp:0,props:[{room:0,x:14,y:7,key:'sample',kind:'plant',at:Date.now()}],people:[14,15,16].map(i=>({id:i,name:'Test'+i,look:i,online:true,pose:i===16?null:{x:i-2,y:7,room:0}})),events:[]}
+Object.assign(globalThis,{sessionStorage:{getItem:no},addEventListener:no,window:{},location:{hash:''},devicePixelRatio:1,innerWidth:390,innerHeight:844,Image:class{},setInterval:no,requestAnimationFrame:fn=>frames.push(fn),GATHER_CONFIG:{},localStorage:{getItem:no,setItem:no},document:{getElementById:$,createElement:el,body:el(),addEventListener:no,querySelector:no,createTextNode:el},fetch:async(_,opt)=>{
+ const {a}=JSON.parse(opt.body)
+ if(a.op==='hide'){d.mine={...a,id:14,at:Date.now()};d.rev++}
+ if(a.op==='unhide'){d.mine=null;d.rev++}
+ return {ok:true,json:async()=>structuredClone(d)}
+}})
+await import('../hideout/engine.js')
+const wait=()=>new Promise(r=>setImmediate(r))
+await wait()
+assert.equal($('nick').textContent,'Test14')
+for(let i=1;i<200;i++)frames.shift()(i*40)
+$('act0').onclick()
+const button=(e,s)=>e.textContent===s?e:e.children.map(v=>button(v,s)).find(Boolean)
+await button($('body'),'辦公椅').parent.onclick()
+assert.equal($('act0').children[1].textContent,'解除偽裝')
+button($('body'),'解除偽裝').onclick()
+await button($('body'),'確認解除').onclick()
+assert.equal($('act0').children[1].textContent,'偽裝')
+console.log('PASS engine with mocked DOM, canvas & RPC')

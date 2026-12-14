@@ -1,6 +1,6 @@
 const form=document.getElementById('entry'), unit=document.getElementById('unit')
 for(const label of GATHER_CONFIG.units)unit.add(new Option(label,label))
-const client=new GatherProfileClient(GATHER_CONFIG.supabaseUrl+'/functions/v1/gather-season2',{storage:localStorage})
+const client=new GatherProfileClient(GATHER_CONFIG.supabaseUrl+'/functions/v1/gather-season2',{storage:sessionStorage})
 form.onsubmit=async e=>{
  e.preventDefault()
  const btn=form.querySelector('button')

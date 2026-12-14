@@ -46,7 +46,7 @@ export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidde
  pick.hidden=true;list=[];dest.replaceChildren();dest.hidden=k!==1
  if(k===1){if(i>=0&&i!==who()){dest.textContent='私訊給 '+names[i]+'　';btn(dest,'取消',()=>set(0))}else{target=-1;dest.textContent='選擇同事';suggest()}}
  input.placeholder=['輸入對談，@ 選同事','輸入私人訊息','角色頭頂碎念'][k]
- hint.textContent=k===1?'只有指定對象可以閱讀。':k===2?'頭頂顯示 20 秒，不會寫入聊天紀錄。':'公開訊息會傳給辦公室所有線上同事'
+ hint.textContent=k===1?'只有指定對象可以閱讀。':k===2?hidden(who())?'碎念會出現在物品上方 20 秒，可能暴露位置。':'頭頂顯示 20 秒，不會寫入聊天紀錄。':'公開訊息會傳給辦公室所有線上同事'
  }
  function open(k,i){touch();ui.hidden=false;unread=0;$('unread').textContent='';if(k!==undefined)set(k,i);render();if(pip)pip.focus();if(k!==undefined)input.focus()}
  function pure(on=true){
@@ -93,7 +93,7 @@ export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidde
  const k=mode,to=target
  input.disabled=true
  try{
-  await send(k,to,s)
+  await send(k,to,s,hidden(who())?.key)
   if(k===2){say(me,s,20);if(!pip)fold()}
   else {last=performance.now();add(k,who(),s,to)}
   input.value='';list=[];pick.hidden=true;hint.textContent='已送出'

@@ -1,6 +1,6 @@
 // Game state lives in Postgres. Broadcast carries transient animation and chat only.
 const {supabaseUrl,supabaseAnonKey}=GATHER_CONFIG
-const session=localStorage.getItem('gather_s2_token')
+const session=sessionStorage.getItem('gather_s2_token')
 let room,ready=false,self,peers=[],onPacket
 const cache=new Map()
 export const connected=()=>ready
@@ -16,7 +16,11 @@ async function key(id){
  if(!cache.has(hex))cache.set(hex,crypto.subtle.importKey('raw',Uint8Array.from(hex.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['encrypt','decrypt']))
  return cache.get(hex)
 }
-export async function send(mode,to,s){
+export async function send(mode,to,s,prop){
+ if(mode===2&&prop){
+  if(!ready||await room.send({type:'broadcast',event:'office',payload:{kind:'murmur',prop,s}})!=='ok')throw Error('連線中斷')
+  return
+ }
  let payload={mode,s}
  if(mode===1){
   const iv=crypto.getRandomValues(new Uint8Array(12))
@@ -26,6 +30,7 @@ export async function send(mode,to,s){
  if(await cast('chat',payload)!=='ok')throw Error('連線中斷，請重試')
 }
 async function accept({payload:p}){
+ if(p?.kind==='murmur'&&typeof p.s==='string'&&p.s.length<=100){onPacket?.(p);return}
  if(!p||p.from===self||!Number.isInteger(p.from)||!online(p.from))return
  if(p.kind==='chat'){
   if(p.mode===1){

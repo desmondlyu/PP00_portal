@@ -37,7 +37,7 @@ function sound(hz=640,dur=.1,delay=0){
 }
 function chime(){[523,659,784,1046].forEach((v,i)=>sound(v,.22,i*.085))}
 function say(a,s,seconds=4){a.text=s;a.end=Date.now()+seconds*1000}
-const chat=setupChat({$,node,btn,names,tell,say,sound,me,profile:i=>profile(i),here:i=>i===player?me:actors.find(a=>a.id===i),hidden:i=>!!world?.m[i],touch:()=>{keys.clear()},help:()=>showHelp()})
+const chat=setupChat({$,node,btn,names,tell,say,sound,me,profile:i=>profile(i),here:i=>i===player?me:actors.find(a=>a.id===i),hidden:i=>world?.m[i],touch:()=>{keys.clear()},help:()=>showHelp()})
 function puff(a,count=20,f=Y){for(let i=0;i<count;i++)fx.push({x:a.x,y:a.y,dx:(Math.random()-.5)*95,dy:-Math.random()*80-15,at:t,col:pick([W,M,f,V]),life:.4+Math.random()*.55})}
 const look=id=>world?.looks?.[id]??0
 function iconCanvas(cv,k,who=0){
@@ -71,6 +71,7 @@ function hud(){
  $('status').textContent=(busy?'儲存中…':!cloud?'連線中斷':m?kinds[m.kind]+' · '+time(now()-m.at):connected()?'多人連線 · '+people.filter(p=>p.online).length+' 人在線':'定期更新 · 聊天暫停')+(peace?' · 和平':'')+(ms.length===5?' · '+time(ms[0]-now()):'')
 }
 let people=[],lead,refresh=false
+const bubbles=new Map()
 function syncActors(){
  const visible=people.filter(p=>p.online&&p.pose?.room===zone)
  lead=Math.min(...visible.map(p=>p.id))
@@ -133,6 +134,11 @@ async function request(op,params={}){
 }
 receive(p=>{
  if(!world)return
+ if(p.kind==='murmur'){
+  const prop=world.props.find(o=>o.key===p.prop&&o.room===zone)
+  if(prop){const bubble={...prop};say(bubble,p.s,20);bubbles.set(p.prop,bubble);setTimeout(()=>{if(bubbles.get(p.prop)===bubble)bubbles.delete(p.prop)},20000)}
+  return
+ }
  if(p.kind==='refresh'){request();return}
  const a=actors.find(v=>v.id===p.from)
  if(p.kind==='chat'){
@@ -276,7 +282,7 @@ function showHelp(){
  para('點人物互動。騎椅子可滑行碰撞，開啟和平模式可避免被推。點地圖探索其他樓層。按 Enter 聊天，M 碎念。')
  para('點左上角更換造型。連線中斷時會定期更新場景，聊天室需等即時連線恢復。')
  const row=node('div','row');btn(row,'玩家紀錄',choosePlayer);btn(row,'回原辦公室',()=>location.href='../');btn(row,'登出',async()=>{
- const client=new GatherProfileClient(GATHER_CONFIG.supabaseUrl+'/functions/v1/gather-season2',{storage:localStorage})
+ const client=new GatherProfileClient(GATHER_CONFIG.supabaseUrl+'/functions/v1/gather-season2',{storage:sessionStorage})
  try{await client.send('logout');client.clear();location.reload()}catch{para('登出失敗，請重試。')}
  })
 }
@@ -534,6 +540,7 @@ function draw(){
  if(['coffee','tester','arcade','chest'].includes(a.kind))item(a.kind,t,a.alt);else cached(a.kind,a.alt)
  if(a.kind==='door')tag(a.d<0?'電梯':areas[a.d],sx(a.x),sy(a.y)+(a.y===0&&sy(a.y)-54*scale<105?14:-54)*scale,M,'#17182eea',overview?11:13)
  if(a.kind==='flag')tag(['①','②','③'][[5,12,19].indexOf(a.x)],sx(a.x),sy(a.y)-40*scale,Y)
+ if(a.key&&bubbles.has(a.key))speech({...bubbles.get(a.key),x:a.x,y:a.y},46)
  if(a===mask()){tag('你',sx(a.x),sy(a.y)-44*scale,M);speech(me,46)}
  }else{
  if(burst&&!burst.replay&&burst.id===a.id){ctx.restore();continue}
