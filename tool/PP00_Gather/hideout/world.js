@@ -14,7 +14,8 @@ export const rooms=areas.map((name,i)=>{
  gate(12,0,-1);gate(1,6,1);gate(23,6,2);gate(21,0,3);gate(3,0,4)
  rug(9,4,7,7,1);rug(2,2,6,4);rug(17,2,6,4);rug(2,9,6,4);rug(17,9,6,4)
  for(const x of [3,18])for(const y of [3,10]){desks(x,y,4);for(let j=0;j<4;j++)put('divider',x+j,y-1)}
- for(let x of [1,5,6,17,18,23])put('shelf',x,0)
+ put('wc',5,0,{slot:1});put('wc',6,0,{slot:2})
+ for(let x of [1,17,18,23])put('shelf',x,0)
  pots([0,0],[4,0],[9,1],[15,1],[20,0],[24,0],[2,3],[7,3],[17,3],[22,3],[10,5],[15,9],[7,10],[22,10],[2,10],[17,10],[0,14],[24,14])
  for(const [k,x,y] of [['water',9,3],['printer',15,3],['wafer',16,3],['bin',7,5],['box',8,5],['bin',17,5],['pc',11,11],['chair',11,12],['printer',1,11],['coffee',23,9],['locker',8,1],['box',16,11],['water',8,11],['catbed',14,11],['cone',1,8],['box',23,12],['sofa',12,11],['sofa',13,11]])put(k,x,y)
  }else if(i===1){
