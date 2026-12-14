@@ -6,6 +6,7 @@ import {pen,human,item,buildRoom,r,shadow} from './art.js'
 import {content,icon} from './ui.js'
 import {setupChat} from './talk.js'
 const $=id=>document.getElementById(id)
+const chosen=$('entry')?.dataset?.look
 $('office').innerHTML=content
 let screen=$('scene'),ctx=screen.getContext('2d'),bg=document.createElement('canvas'),under=bg.getContext('2d')
 bg.width=832;bg.height=608
@@ -617,8 +618,12 @@ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('
 size();$('hud').style.visibility='hidden';hint('正在載入…');tag('PP00 GATHER　·　正在開啟辦公室',width/2,height/2,M)
 async function init(){
  if(!await request()){$('hud').style.visibility='hidden';modal('無法讀取存檔','請確認登入狀態和網路連線，再重新開啟。');btn($('body'),'重新登入',()=>location.reload(),'primary');return}
+ const needsSave=chosen!==undefined&&Number(chosen)!==look(player)
+ const saved=!needsSave||await request('style',{look:Number(chosen)})
  $('hud').style.visibility='';crown=localStorage.getItem('pp.crown.'+player)==='y'
  enter(mask()?.room||0,mask());hint(mask()?'點「解除偽裝」可恢復人形。':'點地板移動，點物品調查，按 Q 偽裝。',10)
+ if(!saved)hint('造型未儲存，請點左上頭像重新套用。',12)
+ else if(mask()&&chosen!==undefined)hint('造型已保留，解除偽裝後就會顯示。',10)
  let last=world.events.find(e=>e.id===player)
  if(!mask()&&last&&localStorage.getItem('seen'+player)!==String(last.found)){localStorage.setItem('seen'+player,String(last.found));eventCard(last,true)}
  chat.log('已進入 PP00 躲貓貓辦公室。')
