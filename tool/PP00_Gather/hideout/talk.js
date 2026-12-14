@@ -1,7 +1,26 @@
-import {send,online} from './link.js'
+import {send,online} from './link.js?v=49'
 export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidden,touch}){
  const ui=$('chat'),input=$('input'),hint=$('hint'),form=$('form'),dest=$('to'),pick=$('suggest'),log=$('log'),tabs=[...$('modes').children],only=$('only'),float=$('float'),pureBtn=$('pure'),notice=$('notice'),handle=$('drag')
  let items=[],mode=0,target=-1,last=-9999,unread=0,gen=0,list=[],idx=0,privateTimer,pip=null,notify=false,drag
+ const host=window.top||window,home=ui.parentNode||document.body
+ const N=host.Notification,notifyBtn=$('notify'),pref='pp.gather.notify'
+ notify=N?.permission==='granted'&&localStorage.getItem(pref)!=='off'
+ const label=()=>notifyBtn.textContent=notify?'通知開':'通知'
+ label()
+ let title,missed=0
+ function resetTitle(){if(missed){host.document.title=title;missed=0}}
+ host.addEventListener?.('focus',resetTitle)
+ addEventListener('pagehide',()=>{resetTitle();pip?.close()})
+ function alertMessage(k,from,s){
+  if((!document.hidden&&host.document.hasFocus())||pip?.document.hasFocus())return
+  if(!missed)title=host.document.title
+  host.document.title='('+ ++missed +') '+title
+  if(!notify)return
+  try{
+   const note=new N('PP00 · '+names[from],{body:k===1?'收到私人訊息':s})
+   note.onclick=()=>{host.focus();open(k,k===1?from:-1);note.close()}
+  }catch{hint.textContent='此瀏覽器無法顯示系統通知，請查看分頁標題。'}
+ }
  const who=()=>me.id
  const getTime=()=>new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})
  function render(){
@@ -25,7 +44,7 @@ export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidde
  if(!ui.hidden)render()
  if(k!==3&&from!==who()){
  if(ui.hidden)$('unread').textContent=String(++unread)
- if(notify&&document.hidden)try{new Notification('PP00 躲貓貓 · '+names[from],{body:k===1?'收到私人訊息':s})}catch{}
+ alertMessage(k,from,s)
  if(k===1){
  clearTimeout(privateTimer);notice.hidden=false;notice.replaceChildren()
  node('b','','私訊 · '+names[from],notice);node('p','',s,notice);const row=node('div','row','',notice)
@@ -50,21 +69,30 @@ export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidde
  }
  function open(k,i){touch();ui.hidden=false;unread=0;$('unread').textContent='';if(k!==undefined)set(k,i);render();if(pip)pip.focus();if(k!==undefined)input.focus()}
  function pure(on=true){
- if(pip)pip.close();ui.classList.remove('float');ui.removeAttribute('style');float.textContent='浮動'
+ if(pip){const w=pip;restore();w.close()};ui.classList.remove('float');ui.removeAttribute('style');float.textContent='浮動'
  document.body.classList.toggle('pure',on);ui.classList.toggle('pure',on);pureBtn.textContent=on?'回遊戲':'純聊天';open()
  }
- function fold(){if(ui.classList.contains('pure'))pure(false);if(pip)pip.close();ui.hidden=true;input.blur()}
+ function fold(){if(ui.classList.contains('pure'))pure(false);if(pip){const w=pip;restore();w.close()};ui.hidden=true;input.blur()}
  function clear(){items=[];gen++;me.text='';notice.hidden=true;unread=0;$('unread').textContent='';render()}
- function restore(){pip=null;document.body.append(ui);ui.classList.remove('float');ui.removeAttribute('style');float.textContent='浮動';render()}
+ function restore(){pip=null;home.append(ui);ui.classList.remove('float');ui.removeAttribute('style');float.textContent='浮動';render()}
  float.onclick=async()=>{
- if(pip){pip.close();return}
+ if(pip){const w=pip;restore();w.close();return}
  if(ui.classList.contains('float')){restore();return}
  if(ui.classList.contains('pure'))pure(false)
- if(window.documentPictureInPicture)try{
- let win=await window.documentPictureInPicture.requestWindow({width:375,height:485})
- pip=win;document.querySelectorAll('style,link[rel="stylesheet"]').forEach(a=>win.document.head.append(a.cloneNode(true)))
- let style=win.document.createElement('style');style.textContent='#chat{inset:0;width:100%;height:100%;max-height:100%;border-radius:0}';win.document.head.append(style);win.document.body.append(ui);win.document.title='PP00 對談';win.addEventListener('pagehide',restore,{once:true});float.textContent='還原';render();return
- }catch{}
+ let win
+ try{win=await host.documentPictureInPicture?.requestWindow({width:390,height:500})}catch{}
+ if(!win&&host.matchMedia('(pointer:fine)').matches)win=host.open('','_blank','popup,width=390,height=500')
+ if(win)try{
+  pip=win
+  document.querySelectorAll('style,link[rel="stylesheet"]').forEach(a=>{
+   const copy=a.cloneNode(true);if(a.href)copy.href=a.href;win.document.head.append(copy)
+  })
+  const style=win.document.createElement('style')
+  style.textContent='#chat{inset:0;width:100%;height:100%;max-height:100%;border-radius:0;overflow:auto}'
+  win.document.head.append(style);win.document.body.append(ui);win.document.title='PP00 對談'
+  win.addEventListener('pagehide',()=>{if(pip===win)restore()},{once:true})
+  float.textContent='還原';render();input.focus();return
+ }catch{restore();win.close()}
  ui.classList.add('float');float.textContent='還原';hint.textContent='頁內浮窗，可拖曳標題移動。';render()
  }
  handle.onpointerdown=e=>{if(!ui.classList.contains('float')||e.target.closest('button'))return;let b=ui.getBoundingClientRect();drag=[e.clientX-b.x,e.clientY-b.y];handle.setPointerCapture(e.pointerId)}
@@ -72,7 +100,15 @@ export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidde
  handle.onpointerup=handle.onpointercancel=()=>drag=null
  $('chatBtn').onclick=()=>ui.hidden?open():fold();$('fold').onclick=fold;pureBtn.onclick=()=>pure(!ui.classList.contains('pure'))
  $('erase').onclick=()=>{clear();hint.textContent='已清空對話與動態。'}
- $('notify').onclick=async function(){try{notify=!notify&&await Notification.requestPermission()==='granted'}catch{notify=false}this.textContent=notify?'通知開':'通知';hint.textContent=notify?'背景通知已開啟。':'目前使用頁內提醒。'}
+ notifyBtn.onclick=async()=>{
+  if(!N){hint.textContent='此瀏覽器不支援系統通知，請查看分頁標題。';return}
+  try{
+   notify=!notify&&(N.permission==='granted'||await N.requestPermission()==='granted')
+   localStorage.setItem(pref,notify?'on':'off')
+   hint.textContent=notify?'背景通知已開啟。':N.permission==='denied'?'請在瀏覽器網站設定允許通知。':'目前使用頁內提醒。'
+  }catch{notify=false;hint.textContent='無法啟用系統通知。'}
+  label()
+ }
  only.onchange=render;tabs.forEach((a,k)=>a.onclick=()=>{set(k);input.focus()})
  input.oninput=()=>{const m=input.value.match(/(?:^|\s)@([^@\s]*)$/u);if(m)suggest(m[1]);else{list=[];pick.hidden=true}}
  input.onkeydown=e=>{
@@ -97,7 +133,7 @@ export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidde
   if(k===2){say(me,s,20);if(!pip)fold()}
   else {last=performance.now();add(k,who(),s,to)}
   input.value='';list=[];pick.hidden=true;hint.textContent='已送出'
- }catch{hint.textContent='未確認送出，請確認雙方連線。'}
+ }catch(err){hint.textContent=(err.message||'未確認送出')+'，草稿已保留。'}
  finally{input.disabled=false;if(!ui.hidden)input.focus()}
  }
  set(0)

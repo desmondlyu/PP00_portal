@@ -4,7 +4,7 @@ const client=new GatherProfileClient(GATHER_CONFIG.supabaseUrl+'/functions/v1/ga
 let loggedIn=false
 window.logoutAndLeaveOffice=async()=>{
  if(!loggedIn)return
- try{await client.send('logout')}finally{client.clear();loggedIn=false}
+ try{await window.leaveGather?.();await client.send('logout')}finally{client.clear();loggedIn=false}
 }
 form.onsubmit=async e=>{
  e.preventDefault()
@@ -16,7 +16,7 @@ form.onsubmit=async e=>{
   if(!data.token)throw Error('登入失敗')
   loggedIn=true
   form.reset()
-  await import('./engine.js?v=48')
+  await import('./engine.js?v=49')
  }catch(err){document.getElementById('error').textContent=err.message;btn.disabled=false}
 }
 

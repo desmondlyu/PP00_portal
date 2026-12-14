@@ -1,10 +1,10 @@
-import {rpc,receive,cast,connected,online} from './link.js'
+import {rpc,deliver,leave,receive,cast,connected,online} from './link.js?v=49'
 import {styles,clothes} from './characters.js'
 import {stage} from './art.js'
 import {areas,rooms,names,kinds,hints} from './world.js'
 import {pen,human,item,buildRoom,r,shadow} from './art.js'
 import {content,icon} from './ui.js'
-import {setupChat} from './talk.js'
+import {setupChat} from './talk.js?v=49'
 const $=id=>document.getElementById(id)
 const chosen=$('entry')?.dataset?.look
 $('office').innerHTML=content
@@ -69,7 +69,7 @@ function update(){
 function hud(){
  const m=mask(),ms=misses()
  $('charge').textContent=5-ms.length
- $('status').textContent=(busy?'儲存中…':!cloud?'連線中斷':m?kinds[m.kind]+' · '+time(now()-m.at):connected()?'多人連線 · '+people.filter(p=>p.online).length+' 人在線':'定期更新 · 聊天暫停')+(peace?' · 和平':'')+(ms.length===5?' · '+time(ms[0]-now()):'')
+ $('status').textContent=(busy?'儲存中…':!cloud?'連線中斷':m?kinds[m.kind]+' · '+time(now()-m.at):connected()?'多人連線 · '+people.filter(p=>p.online).length+' 人在線':'定期更新 · 可聊天')+(peace?' · 和平':'')+(ms.length===5?' · '+time(ms[0]-now()):'')
 }
 let people=[],lead,refresh=false
 const bubbles=new Map()
@@ -111,14 +111,17 @@ function ingest(d){
  }
  update()
 }
+let leaving=false
+window.leaveGather=()=>{leaving=true;chat.fold();return leave()}
 async function request(op,params={}){
+ if(leaving)return false
  if(busy||pending&&!op){if(op)tell('儲存中');else refresh=true;return false}
  if(op)busy=true;else pending=true
  hud()
  try{
   const d=await rpc({op,rev,room:zone,px:me.x,py:me.y,dir:me.dir,...params},AbortSignal.timeout(10000))
   if(d.rev<rev||(!op&&busy))return false
-  offset=d.t-Date.now();cloud=true;ingest(d)
+  offset=d.t-Date.now();cloud=true;ingest(d);await deliver(d)
   if(op)cast('refresh')
   return true
  }catch(err){
@@ -281,10 +284,10 @@ function showHelp(){
  para('按「偽裝」選物品，讓同事來找你。關閉網頁也會保存。偽裝者可用方向鍵或點相鄰空格偷偷移動。點下方「解除偽裝」或按 Q，再選「確認解除」即可原地現身。本次躲藏不計分。')
  para('猜錯扣 1 次，每 10 分鐘補回 1 次，上限 5 次。藏得越久，越容易冒汗、打瞌睡或打噴嚏。')
  para('點人物互動。騎椅子可滑行碰撞，開啟和平模式可避免被推。點地圖探索其他樓層。按 Enter 聊天，M 碎念。')
- para('點左上角更換造型。連線中斷時會定期更新場景，聊天室需等即時連線恢復。')
+ para('點左上角更換造型。連線中斷時會定期更新場景，公開與私人訊息仍可收發，碎念需即時連線。')
  const row=node('div','row');btn(row,'玩家紀錄',choosePlayer);btn(row,'登出',async()=>{
  const client=new GatherProfileClient(GATHER_CONFIG.supabaseUrl+'/functions/v1/gather-season2',{storage:sessionStorage})
- try{await client.send('logout');client.clear();location.reload()}catch{para('登出失敗，請重試。')}
+ try{await window.leaveGather();await client.send('logout');client.clear();location.reload()}catch{leaving=false;para('登出失敗，請重試。')}
  })
 }
 function confirmUnhide(){
@@ -630,7 +633,12 @@ async function init(){
  if(location.hash==='#style'&&$('shade').hidden)wardrobe()
  addEventListener('hashchange',()=>{if(location.hash==='#style')wardrobe()})
  requestAnimationFrame(loop);setInterval(()=>{if(!document.hidden)hud()},1000)
- setInterval(()=>{if(!document.hidden)request()},4000)
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()})
+ let lastSync=0
+ function sync(){lastSync=Date.now();request()}
+ setInterval(()=>{if(!document.hidden||Date.now()-lastSync>=15000)sync()},4000)
+ document.addEventListener('visibilitychange',sync)
+ addEventListener('online',sync)
+ addEventListener('pageshow',sync)
+ addEventListener('pagehide',()=>{if(!leaving)leave()})
 }
 init()
