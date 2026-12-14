@@ -27,12 +27,18 @@ for(const percent of [2.01,2,-2,-2.01]){
 assert.deepEqual(climate({date:q.date,percent:3,record:true},ms),{mood:0,chest:false})
 console.log('PASS event scheduling, market thresholds, record close, corrections, expiry')
 
+import {rooms} from '../hideout/world.js'
 import {apparitions,haunt} from '../hideout/life.js'
 for(let i=0;i<97;i++){
  const ms=i*300000
  for(const j of [0,99999,100000]){
   assert.equal(apparitions(ms+j,0).length,schedule(ms+j).event?.id===12?2:0)
-  assert.equal(apparitions(ms+j,1).length,0)
+  for(const room of rooms){
+   const shades=apparitions(ms+j,room.i)
+   const blackout=schedule(ms+j).event?.id===12
+   assert.equal(shades.length+Number(blackout&&room.i===0),blackout?3:0)
+   if(room.i===10)assert(shades.every(g=>g.y>=6))
+  }
  }
 }
 const hit=haunt(),p={x:1,y:1},far={x:4,y:4}

@@ -1,5 +1,5 @@
 import {drawKick,ROOM,places,fixture,placeAt,roomFloor,accident} from './restroom.js?v=58'
-import {schedule,climate,ambience,apparitions,haunt} from './life.js?v=59'
+import {schedule,climate,ambience,apparitions,haunt} from './life.js?v=60'
 import {patrol,gateFor,counterChance} from './patrol.js?v=51'
 import {market} from './market.js?v=53'
 import {rpc,interactNPC,deliver,leave,receive,cast,connected,online} from './link.js?v=52'
@@ -141,8 +141,8 @@ function blackout(){
  const ms=now()
  shades=apparitions(ms,zone)
  if(!shades.length||peace||mask()||occupied()||me.physics||busy||burst||document.hidden||!$('shade').hidden)return
- const original=actors.find(a=>a.id===12&&a!==carry)
- const result=contact(ms,[original,...shades],me)
+ const original=zone===0&&actors.find(a=>a.id===12&&a!==carry)
+ const result=contact(ms,[original,...shades],me,Math.random,zone)
  if(!result)return
  shake=8;puff(me,22,V);sound(122)
  if(result===1){say(me,'嚇死我了！',1.2);return}
