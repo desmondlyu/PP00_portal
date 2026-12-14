@@ -1,11 +1,14 @@
+import {night,tracks,walkers} from './outbreak.js?v=61'
+import {custom,decor,zombie} from './scenes.js?v=61'
+import {anchor,options,prayers,showTask} from './tasks.js?v=61'
 import {drawKick,ROOM,places,fixture,placeAt,roomFloor,accident} from './restroom.js?v=58'
-import {schedule,climate,ambience,apparitions,haunt} from './life.js?v=60'
+import {schedule,climate,ambience,apparitions,haunt} from './life.js?v=61'
 import {patrol,gateFor,counterChance} from './patrol.js?v=51'
 import {market} from './market.js?v=53'
 import {rpc,interactNPC,deliver,leave,receive,cast,connected,online} from './link.js?v=52'
 import {styles,clothes} from './characters.js'
 import {stage} from './art.js?v=55'
-import {areas,rooms,names,kinds,hints} from './world.js?v=58'
+import {areas,rooms,names,kinds,hints} from './world.js?v=61'
 import {pen,human,item,machine,buildRoom,r,shadow} from './art.js?v=55'
 import {content,icon} from './ui.js'
 import {setupChat} from './talk.js?v=52'
@@ -16,7 +19,7 @@ let screen=$('scene'),ctx=screen.getContext('2d'),bg=document.createElement('can
 bg.width=832;bg.height=608
 const M='#7dfad3',V='#c9baff',Y='#ffdb7b',K='#292443',W='#fff8ed',T=32
 let player=0
-let world,rev=-1,offset=0,busy=false,cloud=false,pending=false,zone=0,room=rooms[0],width,height,dpr,scale=2,zoom=1,overview=false,ox=0,oy=0,t=0,prev=0,drawn=0,helpTill=12,audio,fx=[],burst=null,aim=null,follow=null,selected=null,peace=false,seat=false,pause=false,maskStep=0,wallTime=0,unlock=false,crown=false,boost=0,mult=0,keys=new Set(),actors=[],race=0,peaceUntil=0,carry=null,shake=0,freeze=false,slideX=0,slideY=0
+let world,rev=-1,offset=0,busy=false,cloud=false,pending=false,zone=0,room=rooms[0],width,height,dpr,scale=2,zoom=1,overview=false,ox=0,oy=0,t=0,prev=0,drawn=0,helpTill=12,audio,fx=[],burst=null,aim=null,follow=null,selected=null,peace=false,seat=false,pause=false,maskStep=0,wallTime=0,unlock=false,crown=false,boost=0,mult=0,keys=new Set(),actors=[],peaceUntil=0,carry=null,shake=0,freeze=false,slideX=0,slideY=0
 const npc=['處長','VP','美鳳阿姨','警衛','新人','工程師','橘貓','幽靈','鳥人指揮官']
 const all=Array(5).concat(npc),me={id:player,x:12,y:7,dir:1},cam={x:12,y:7}
 const now=()=>Date.now()+offset,mask=()=>world?.m[player],dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),coord=(x,y)=>({x,y}),round=p=>coord(Math.round(p.x),Math.round(p.y)),inside=(x,y)=>x>=0&&x<25&&y>=0&&y<15
@@ -80,6 +83,7 @@ function tripFor(id,ms){
  const trip=patrol(id,ms)
  const event=schedule(ms).event
  if(event?.id===id)return {...trip,room:0,leg:-id,left:999999,from:-1}
+ if(id===12&&!night(ms))return {...trip,room:-2}
  return trip
 }
 function refreshLife(){
@@ -134,11 +138,34 @@ async function ask(a){
   say(a,line,5);chat.log(all[a.id]+'：'+line);tell(line)
  }catch(e){tell(e.message)}
 }
+names[-1]='殭屍'
+const routes61=rooms.map(tracks)
+let undead=[],lastScan=0,nextBite=0,strikeAt=-1000,striker=-1
+const nearbyDead=new Set()
+function outbreak(ms){
+ undead=schedule(ms).event?.id===12?walkers(routes61[zone],ms,zone):[]
+ if(!undead.length){nearbyDead.clear();return}
+ if(ms-lastScan>850&&!pending&&!busy&&active().some(p=>undead.some(z=>dist(z,p)<=1.2))){
+  lastScan=ms;request()
+ }
+ if(peace||mask()||occupied()||busy||fainted()||me.physics||burst||document.hidden||!$('shade').hidden)return
+ for(const z of undead){
+  const d=dist(z,me)
+  if(d>1.8)nearbyDead.delete(z.j)
+  if(d>1.15||nearbyDead.has(z.j))continue
+  nearbyDead.add(z.j)
+  if(ms<nextBite||Math.random()>=.4)continue
+  striker=z.j;strikeAt=ms;nextBite=ms+6000
+  stop();seat=false;carry=null;launch(me,z,6);shake=5;update()
+  sound(86,.24);tell('殭屍撲過來了！');break
+ }
+}
 let shades=[]
 const contact=haunt()
 const fainted=()=>me.faintUntil>now()
 function blackout(){
  const ms=now()
+ outbreak(ms)
  shades=apparitions(ms,zone)
  if(!shades.length||peace||mask()||occupied()||me.physics||busy||burst||document.hidden||!$('shade').hidden)return
  const original=zone===0&&actors.find(a=>a.id===12&&a!==carry)
@@ -162,7 +189,7 @@ function lifeTick(a,dt){
   target=me
   if(dist(a,me)<1.7){a.walk=false;return true}
  }else if(!mask()&&!peace&&!me.physics&&!(a.rest>t)&&(
-  special&&(a.id===13||a.id===12||a.id===5&&!seat&&!['sleep','box'].includes(me.mode))||
+  special&&(a.id===13||a.id===12||a.id===5&&!seat&&me.task?.kind!=='chair'&&!['sleep','box'].includes(me.mode))||
   a.id===8&&score(8)<=-3&&dist(a,me)<6)){
   target=me;speed=a.id===13?3.1:2.45
   if(dist(a,me)<(a.id===12 ? .85 : 1.6)){
@@ -280,7 +307,7 @@ function ingest(d){
  }else if(prior){
   stop();Object.assign(me,{x:prior.x,y:prior.y,dir:prior.dir,physics:null,walk:0,mode:'',z:0,text:''})
   const e=world.events.find(e=>e.id===player&&e.at===prior.at)
-  if(e){localStorage.setItem('seen'+player,String(e.found));reveal(e)}
+  if(e){if(e.by===-1)close();localStorage.setItem('seen'+player,String(e.found));reveal(e)}
   if(document.querySelector('.releaseActions'))close()
  }
  update()
@@ -294,7 +321,7 @@ async function request(op,params={}){
  hud()
  try{
   const nearby=document.hidden?[]:actors.filter(v=>v.id<14&&v!==carry).map(v=>({id:v.id,x:+v.x.toFixed(2),y:+v.y.toFixed(2)}))
-  const d=await rpc({op,rev,wcActive:wcActive(),nearby,room:zone,px:me.x,py:me.y,dir:me.dir,...params},AbortSignal.timeout(10000))
+  const d=await rpc({op,rev,wcActive:wcActive(),task:me.task||null,nearby,room:zone,px:me.x,py:me.y,dir:me.dir,...params},AbortSignal.timeout(10000))
   if(d.t<latestSync||d.rev<rev||(!op&&busy))return false
   latestSync=d.t;offset=d.t-Date.now();cloud=true;ingest(d);await deliver(d)
   if(op)cast('refresh')
@@ -344,7 +371,7 @@ receive(p=>{
   if(!v||!b||!Number.isFinite(b.x)||!Number.isFinite(b.y)||!inside(b.x,b.y))return
   Object.assign(v,{x:b.x,y:b.y,dir:b.dir===-1?-1:1,walk:!!b.walk,last:t})
  }
- apply(a,p)
+ apply(a,p);a.task=p.task||null
  a.faintUntil=Number.isFinite(p.faintUntil)?Math.min(now()+3000,p.faintUntil):0
  if(p.from===lead&&Array.isArray(p.npcs))for(const b of p.npcs.slice(0,9))if(b?.id<14){
   const v=actors.find(o=>o.id===b.id);if(v?.physics||v?.counter||v===carry)continue;apply(v,b)
@@ -355,7 +382,7 @@ const pose=a=>({id:a.id,x:a.x,y:a.y,dir:a.dir,walk:!!a.walk})
 setInterval(()=>{
  if(!connected()||document.hidden||!world||mask()||busy||occupied())return
  const npcs=lead===player?actors.filter(a=>a.id<14).map(a=>({...pose(a),line:a.end>Date.now()?a.text:''})):undefined
- cast('pose',{...pose(me),zone,npcs,faintUntil:me.faintUntil||0})
+ cast('pose',{...pose(me),zone,npcs,task:me.task||null,faintUntil:me.faintUntil||0})
 },200)
 function actor(id,p){return {id,...p,dir:1,wait:t+Math.random()*4,path:[],speed:id===11?2.3:1.1+Math.random()*.65,home:p}}
 // Keep idle NPCs outside the display. Players can still cross the entire rug.
@@ -395,8 +422,8 @@ function syncPatrol(fresh=false){
  }
 }
 function enter(idx,p){
- shades=[];zone=idx;room=rooms[idx];seat=false;mult=0;carry=null;follow=null;race=0;aim=null;burst=null;fx=[];selected=null;slideX=slideY=0
- const spawn=p||space(idx===0||idx===5||idx===ROOM?[12,7]:[12,3]);Object.assign(me,{x:spawn.x,y:spawn.y,path:[],dir:p?.dir||1,physics:null,after:null,mode:'',text:''});cam.x=me.x;cam.y=me.y
+ undead=[];nearbyDead.clear();me.task=null;shades=[];zone=idx;room=rooms[idx];seat=false;mult=0;carry=null;follow=null;aim=null;burst=null;fx=[];selected=null;slideX=slideY=0
+ const spawn=p||space(idx===0||idx===5||idx===ROOM?[12,7]:idx===7?[12,12]:[12,3]);Object.assign(me,{x:spawn.x,y:spawn.y,path:[],dir:p?.dir||1,physics:null,after:null,mode:'',text:''});cam.x=me.x;cam.y=me.y
  under.setTransform(1,0,0,1,16,110);under.clearRect(-16,-110,832,608);buildRoom(room,under);if(zone===ROOM)roomFloor(under)
  actors=[];syncActors()
  syncPatrol(true)
@@ -409,7 +436,9 @@ function mapDialog(){
  areas.forEach((a,i)=>{let b=btn(g,(i===zone?'● ':'')+a,()=>travel(i),i===zone?'on':'');if(i===9&&!unlock){b.disabled=true;b.textContent='？ 寶物房'}})
  const stamp=now()
  for(let i=0;i<areas.length;i++){
-  const visitors=npc.filter((_,j)=>tripFor(j+5,stamp).room===i)
+  const dark=schedule(stamp).event?.id===12
+  const visitors=npc.filter((_,j)=>(!dark||j!==7)&&tripFor(j+5,stamp).room===i)
+  if(dark)visitors.push('幽靈 ×3','殭屍 ×2')
   if(visitors.length&&(i!==9||unlock))node('small','',visitors.join('、'),g.children[i])
  }
  para('小提示：主管辦公室有一本會發光的書，通道盡頭有扇門。')
@@ -489,7 +518,7 @@ function eventCard(e,inbox=false){
  modal(inbox?'你被抓到了！':'識破成功！')
  node('div','large',names[e.by]+' 找到 '+names[e.id])
  para(areas[e.room]+' · '+kinds[e.kind]+' · 躲藏 '+time(e.found-e.at))
- para(names[e.by]+' ＋150 XP　'+names[e.id]+' ＋'+e.bonus+' XP')
+ para(e.by===-1?'殭屍靠近時識破偽裝，本次不計分。':names[e.by]+' ＋150 XP　'+names[e.id]+' ＋'+e.bonus+' XP')
  let row=node('div','row')
  if(e.id===player)btn(row,'查看躲藏紀錄',report)
  btn(row,'重播動畫',()=>{close();burst={...e,atTime:performance.now(),replay:true};chime()})
@@ -503,7 +532,8 @@ function records(){
 }
 function showHelp(){
  modal('辦公室躲貓貓')
- para('點地板或用 WASD、方向鍵移動。點物品就會自動靠近調查。第一次來，可以留意中央地毯右半部會晃動的盆栽。')
+ para('點家具使用，走動即可結束。禮佛廳點蓮花墊跪拜。幽靈只在晚間 6 點至早上 6 點或停電時出沒。停電時每層有 3 隻幽靈和 2 隻殭屍。殭屍靠近會識破偽裝，平常現身時也可能被撲倒。')
+ para('點地板或用 WASD、方向鍵移動。點物品就會自動靠近使用。第一次來，可以留意中央地毯右半部會晃動的盆栽。')
  para('遊玩 4～9 分鐘後會想上廁所。請在 60 秒內點提醒，或從地圖前往「廁所與洗手間」。靠近馬桶、小便斗或洗手台按「調查」。')
  para('按「偽裝」選物品，讓同事來找你。關閉網頁也會保存。偽裝者可用方向鍵或點相鄰空格偷偷移動。點下方「解除偽裝」或按 Q，再選「確認解除」即可原地現身。本次躲藏不計分。')
  para('猜錯扣 1 次，每 10 分鐘補回 1 次，上限 5 次。藏得越久，越容易冒汗、打瞌睡或打噴嚏。')
@@ -554,7 +584,7 @@ function hide(){
  if(!world||busy)return
  if(mask())return confirmUnhide()
  let p=round(me);if(!open(p.x,p.y)||room.gates.some(g=>dist(g,p)<1.5))return tell('請先離開門口或家具，走到空地。')
- stop();modal('偽裝成什麼？','離線也會維持偽裝，直到你主動解除或被其他玩家識破。')
+ stop();modal('偽裝成什麼？','離線也會維持偽裝，直到你主動解除、被玩家或停電時的殭屍識破。')
  let grid=node('div','grid')
  Object.entries(kinds).forEach(([k,n])=>{let b=btn(grid,'',async()=>{
  if(busy)return
@@ -582,8 +612,13 @@ async function inspect(o){
  if(discovered)reveal(world.events[0]);else{sound(170,.22);puff(o,6);tell('是真的'+kinds[o.kind]+'！還能調查 '+(5-misses().length)+' 次。')}
  }
 }
-function nearest(){if(zone===ROOM&&!mask())return investigateFixture();let list=blocks().filter(o=>kinds[o.kind]&&o.id!==player).sort((a,b)=>dist(a,me)-dist(b,me));if(list.length)inspect(list[0]);else tell('這裡沒有可調查的物品。')}
-function stop(){me.path=[];me.after=null;aim=null;follow=null;slideX=slideY=0}
+function nearest(){
+ if(zone===7&&!mask()){
+  const mat=room.objs.filter(o=>o.kind==='mat'&&dist(o,me)<1.8).sort((a,b)=>dist(a,me)-dist(b,me))[0]
+  if(mat)return beginTask(mat,'pray','跪拜祈福')
+ }
+ if(zone===ROOM&&!mask())return investigateFixture();let list=blocks().filter(o=>kinds[o.kind]&&o.id!==player).sort((a,b)=>dist(a,me)-dist(b,me));if(list.length)inspect(list[0]);else tell('這裡沒有可調查的物品。')}
+function stop(){me.task=null;me.path=[];me.after=null;aim=null;follow=null;slideX=slideY=0}
 const dirs=[[0,1],[1,0],[-1,0],[0,-1]]
 function route(a,b,near=false,avoidTV=false){
  const s=round(a),goal=round(b),q=[s],seen=new Set([s.y*25+s.x]),occupied=new Set(blocks().map(o=>o.y*25+o.x))
@@ -628,21 +663,39 @@ function interact(o){
  }
  if(o.kind==='chest'){crown=true;localStorage.setItem('pp.crown.'+player,'y');update();puff(me,50);chime();tell('找到隱藏寶物！獲得黃金皇冠。');return}
  if(o.kind==='arcade'){modal('街機挑戰','等按鈕變成綠色再點下去。');let start=0;let b=btn($('body'),'準備…',()=>{if(start>0){let ms=Math.round(performance.now()-start);tell('反應時間 '+ms+' ms！');chime()}else tell('太快了！再試試。');close()});setTimeout(()=>{start=performance.now();b.textContent='現在！';b.className='primary'},800+Math.random()*2000);return}
- if(o.kind==='sofa'){say(me,'休息一下…');me.mode='sleep';return}
- if(o.kind==='flag'){if(seat&&o.x===[5,12,19][race]){race++;tell(race===3?'三座旗門全部通過！':race+' / 3　下一站往右');chime();if(race===3)race=0}else tell('先騎椅子，從左到右通過三座旗門。');return}
- if(!kinds[o.kind])return tell('這是固定家具。找找盆栽、椅子或紙箱。')
- if(o.kind==='coffee'||o.kind==='chair'){
- modal(kinds[o.kind]);let row=node('div','row')
- btn(row,'調查',()=>{close();inspect(o)},'primary')
- btn(row,o.kind==='coffee'?'喝咖啡':'騎椅子',()=>{close();if(o.kind==='coffee'){boost=t+25;puff(me);tell('咖啡加速 25 秒！')}else ride()});return}
- inspect(o)
+ const list=options(o.kind,zone)
+ if(!list.length)return kinds[o.kind]?inspect(o):tell('請選擇附近的物品。')
+ if(list.length===1&&!kinds[o.kind])return beginTask(o,list[0][1],list[0][0])
+ modal(kinds[o.kind]||'工作站','使用物品不扣調查次數，移動即可結束。')
+ const row=node('div','row')
+ for(const [label,key] of list)btn(row,label,()=>{close();beginTask(o,key,label)},'primary')
+ if(o.kind==='chair')btn(row,'騎椅子',()=>{close();ride()})
+ if(kinds[o.kind])btn(row,'調查',()=>{close();inspect(o)})
+}
+function beginTask(o,key,label){
+ const pos=anchor(o,room.objs)
+ if(dist(me,pos)>1.6)return go(pos,()=>beginTask(o,key,label),true)
+ if(['chair','mat','sofa'].includes(pos.kind)&&actors.some(a=>a.task?.x===pos.x&&a.task?.y===pos.y&&a.task.until>now()))return tell('這個位置有人了。')
+ stop();seat=false;carry=null;me.mode='';me.walk=false
+ const seated=['chair','sofa','mat'].includes(pos.kind)
+ const target=o.kind==='chair'?room.objs.find(b=>b.x===o.x&&b.y===o.y-1&&['desk','pc','table'].includes(b.kind))||o:o
+ const at=now()
+ me.task={key,at,until:at+(seated?86400000:5500),kind:pos.kind,x:seated?pos.x:me.x,y:seated?pos.y:me.y,tx:target.x,ty:target.y}
+ if(o.kind==='coffee'){boost=t+25;label='咖啡加速 25 秒！'}
+ if(key==='pray'){label=pick(prayers);chime()}
+ else if(key==='bell'){sound(392,.6);sound(588,.55,.2)}
+ else sound(540,.08)
+ if(o.kind==='box'&&zone===8)label='往右走，門在通道盡頭！'
+ say(me,label,3);hint(label+' · 移動即可結束',3);update();request()
 }
 function ride(){
+ me.task=null
  if(mask())return tell('偽裝期間不能騎椅子。')
  seat=!seat;slideX=slideY=0;stop();me.mode='';update();puff(me,10,M);hint(seat?'點地板衝刺，撞到人可以連鎖擊退！':'已下椅子')
 }
 function launch(a,src,power=7){
  if(peace||a===me&&fainted()||mask()&&a===me||a===carry)return
+ a.task=null
  if(a.id>=14&&a!==me){if(src===me)cast('push',{to:a.id,zone});return}
  let d=dist(a,src)||1;a.physics={x:((a.x-src.x)||.13)/d*power,y:((a.y-src.y)||.4)/d*power,at:t};a.path=[];a.wait=t+1.7;a.mode='';puff(a,14);sound(145,.19)
 }
@@ -784,7 +837,7 @@ function control(dt){
  if(physics(me,dt))return
  let speed=seat?7.5:boost>t?5:3.25
  if(x||y){
- if(me.path?.length||follow)stop();if(me.mode!=='bot')me.mode=''
+ if(me.task||me.path?.length||follow)stop();if(me.mode!=='bot')me.mode=''
  let d=Math.hypot(x,y);slideX+=(x/d*speed-slideX)*Math.min(1,dt*(seat?7:50));slideY+=(y/d*speed-slideY)*Math.min(1,dt*(seat?7:50));me.walk=step(me,slideX*dt,slideY*dt)
  }else if(seat&&Math.hypot(slideX,slideY)>.14){
  slideX*=Math.pow(.02,dt);slideY*=Math.pow(.02,dt);me.walk=step(me,slideX*dt,slideY*dt)
@@ -823,10 +876,11 @@ function draw(){
  if(!world)return
  if(aim){let x=aim.x*32+16,y=aim.y*32+24;ctx.strokeStyle=M;ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,10+Math.sin(t*7),5,0,0,7);ctx.stroke();for(let p of me.path||[])r(p.x*32+15,p.y*32+23,2,2,'#e0ffcb')}
  if(zone===8){for(let i=0;i<12;i++){let tx=12*32+i*26,ty=7*32+(i%2?10:20);r(tx,ty,6,3,Math.floor(t*3)%12===i?W:M);r(tx+7,ty,2,3,M)}}
- if(zone===7)for(let y of [4,10])for(let x=90;x<710;x+=36)r(x,y*32+13,23,3,'#fff0ad99')
+ 
  if(zone===0){for(let j=0;j<45;j++){let x=(23+j*91+Math.sin(t*.75+j)*6)%800,y=(j*53+t*5)%146;r(x,y,1.6,1.6,'rgba(255,245,185,'+(.28+.22*Math.sin(t*3+j))+')')}}
  if(zone===0)board.draw(ctx)
- let group=blocks().filter(o=>o.kind!=='partition').concat(actors,mask()?[]:[me]).sort((a,b)=>a.y-b.y)
+ const depth=a=>a.task?.until>now()&&Number.isFinite(a.task.y)?a.task.y+.1:a.y
+ let group=blocks().filter(o=>o.kind!=='partition').concat(actors,mask()?[]:[me]).sort((a,b)=>depth(a)-depth(b))
  for(let a of group){
  if(a.kind!=='fixture'&&(sx(a.x)<-90||sx(a.x)>width+90||sy(a.y)<-30||sy(a.y)>height+160))continue
  ctx.save();ctx.translate(rx(a.x*32+16),rx(a.y*32+25))
@@ -834,7 +888,8 @@ function draw(){
  let age=(now()-a.at)/3600000,beat=(performance.now()/1000)%7
  if(age>=1&&beat<.72)ctx.translate(rx(Math.sin(beat*30)*1.6),0)
  if(age>=3&&beat<1.2)tag(age>12?'哈啾！':age>=6?'Zzz':'💧',sx(a.x),sy(a.y)-36*scale,Y)
- if(a.kind==='fixture'){
+ if(custom.has(a.kind))decor(ctx,a.kind,t)
+ else if(a.kind==='fixture'){
   const mine=resting()&&wc.slot===a.slot
   const id=mine?player:occupants[a.slot],remaining=mine?Infinity:(stalls[a.slot]||0)-now()
   const kick=kicks.get(a.slot),age=kick&&kick.owner===id?(performance.now()-kick.start)/1000:Infinity
@@ -847,7 +902,7 @@ function draw(){
  }
  else if(['coffee','arcade','chest'].includes(a.kind))item(a.kind,t,a.alt);else cached(a.kind,a.alt)
  if(a.kind==='door')tag(a.d<0?'電梯':areas[a.d],sx(a.x),sy(a.y)+(a.y===0&&sy(a.y)-54*scale<105?14:-54)*scale,M,'#17182eea',overview?11:13)
- if(a.kind==='flag')tag(['①','②','③'][[5,12,19].indexOf(a.x)],sx(a.x),sy(a.y)-40*scale,Y)
+
  if(a.key&&bubbles.has(a.key))speech({...bubbles.get(a.key),x:a.x,y:a.y},46)
  if(a===mask()){tag('你',sx(a.x),sy(a.y)-44*scale,M);speech(me,46)}
  }else{
@@ -871,6 +926,14 @@ function draw(){
   ctx.restore();continue
  }
  if(a===me&&me.faintUntil+5000>now()){ctx.strokeStyle=M;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,-16,19+Math.sin(t*6),23,0,0,7);ctx.stroke()}
+ if(a.id>=14&&a.task&&a.task.until>now()&&typeof a.task.key==='string'&&[a.task.x,a.task.y,a.task.tx,a.task.ty,a.task.at,a.task.until].every(Number.isFinite)&&dist(a,a.task)<2&&Math.hypot(a.task.tx-a.task.x,a.task.ty-a.task.y)<4){
+  const s=a.task
+  ctx.translate((s.x-a.x)*32,(s.y-a.y)*32)
+  showTask(ctx,a,s,(now()-s.at)/1000,look(a.id))
+  tag(all[a.id],sx(s.x),sy(s.y)-50*scale,M)
+  speech({...a,x:s.x,y:s.y},55)
+  ctx.restore();continue
+ }
  if(a===me){ctx.fillStyle='#6dfad43b';ctx.beginPath();ctx.ellipse(0,0,16,7,0,0,7);ctx.fill();ctx.strokeStyle=M;ctx.lineWidth=1;ctx.stroke()}
  if(a.physics||a===carry){shadow();ctx.translate(0,-(a===carry?34:a.z||0));if(a.physics)ctx.rotate((t-a.physics.at)*9)}
  if(a===me&&seat){if(me.mode==='bot'){r(-15,-4,31,6,K);r(-13,-6,27,6,W);r(5,-5,4,3,M)}else item('chair');ctx.translate(0,-8)}
@@ -888,6 +951,11 @@ function draw(){
   if(age>2.2||occupants[slot]!==e.owner){kicks.delete(slot);continue}
   drawKick(ctx,e,o,age)
   tag('趕快出來！',sx(o.x),sy(o.y)-26*scale,K,'#ffdc89',15)
+ }
+ for(const z of undead){
+  const age=(now()-strikeAt)/540
+  zombie(ctx,z,t,z.j===striker&&age>=0&&age<1?age:0)
+  if(dist(z,mask()||me)<4)tag('殭屍',sx(z.x),sy(z.y)-55*scale,'#ff9c94')
  }
  for(const [i,g] of shades.entries()){
   ctx.save();ctx.translate(g.x*32+16,g.y*32+25)
@@ -953,7 +1021,8 @@ function click(e){
  })
  if(!o&&zone===0&&board.click(x,y))return
  if(zone===ROOM){const equipment=placeAt(x,y);if(equipment)return visit(equipment.slot)}
- if(o){if(dist(o,me)>1.6)go(o,()=>interact(o),true);else{stop();interact(o)}}
+ if(zone===7&&Math.abs(x-400)<56&&y>34&&y<151)o=room.objs.find(a=>a.kind==='buddha')
+ if(o){const dest=anchor(o,room.objs);if(dist(dest,me)>1.6)go(dest,()=>interact(o),true);else{stop();interact(o)}}
  else if(inside(gx,gy))go({x:gx,y:gy})
 }
 screen.onclick=click

@@ -16,7 +16,7 @@ form.onsubmit=async e=>{
   if(!data.token)throw Error('登入失敗')
   loggedIn=true
   form.reset()
-  await import('./engine.js?v=60')
+  await import('./engine.js?v=61')
  }catch(err){document.getElementById('error').textContent=err.message;btn.disabled=false}
 }
 
