@@ -58,7 +58,7 @@ function cached(k,alt){
  }
  ctx.drawImage(cells.get(key),-40,-67)
 }
-const ghost=new Image();ghost.src='./favicon.svg';ghost.onload=()=>iconCanvas($('act0').firstChild,'mask')
+const ghost=new Image();ghost.src=new URL('./favicon.svg',import.meta.url).href;ghost.onload=()=>iconCanvas($('act0').firstChild,'mask')
 ;['mask','scan','push','chair','social'].forEach((k,i)=>{if(i)iconCanvas($('act'+i).firstChild,k)})
 function update(){
  $('nick').textContent=names[player];$('xp').textContent=(world?.xp[player]||0)+' XP · 造型'
@@ -282,7 +282,7 @@ function showHelp(){
  para('猜錯扣 1 次，每 10 分鐘補回 1 次，上限 5 次。藏得越久，越容易冒汗、打瞌睡或打噴嚏。')
  para('點人物互動。騎椅子可滑行碰撞，開啟和平模式可避免被推。點地圖探索其他樓層。按 Enter 聊天，M 碎念。')
  para('點左上角更換造型。連線中斷時會定期更新場景，聊天室需等即時連線恢復。')
- const row=node('div','row');btn(row,'玩家紀錄',choosePlayer);btn(row,'回原辦公室',()=>location.href='../');btn(row,'登出',async()=>{
+ const row=node('div','row');btn(row,'玩家紀錄',choosePlayer);btn(row,'登出',async()=>{
  const client=new GatherProfileClient(GATHER_CONFIG.supabaseUrl+'/functions/v1/gather-season2',{storage:sessionStorage})
  try{await client.send('logout');client.clear();location.reload()}catch{para('登出失敗，請重試。')}
  })

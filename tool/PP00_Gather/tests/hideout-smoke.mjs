@@ -14,7 +14,7 @@ Object.assign(globalThis,{sessionStorage:{getItem:no},addEventListener:no,window
 const form=$('entry')
 form.dataset={}
 $('unit').add=no
-Object.assign(globalThis,{Option:class{},GatherProfileClient:class{},GATHER_CONFIG:{units:['PP32']}})
+Object.assign(globalThis,{Option:class{},GatherProfileClient:class{async recover(){} async send(op,data){assert.equal(op,'enter');assert.equal(data.unit,'PP32');return {token:'mock'}}},GATHER_CONFIG:{units:['PP32']}})
 for(const id of ['faces','wear','poses'])$(id).children=[]
 document.createElement=()=>({...el(),prepend(v){this.firstChild=v}})
 await import('../hideout/entry.js')
@@ -31,7 +31,11 @@ assert.equal(form.dataset.look,undefined)
 $('faces').children[9].onclick()
 $('wear').children[2].onclick()
 frames.length=0
-await import('../hideout/engine.js')
+form.elements={nick:{value:'Test14'},pin:{value:'mock00'}}
+$('unit').value='PP32'
+form.querySelector=()=>el()
+form.reset=no
+await form.onsubmit({preventDefault:no})
 const wait=()=>new Promise(r=>setImmediate(r))
 await wait()
 assert.equal(d.people[0].look,29)
