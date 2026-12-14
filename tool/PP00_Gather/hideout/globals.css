@@ -106,3 +106,18 @@ button.swapInstead{display:flex;margin:auto;border:0;background:transparent;colo
  #entry label{margin:8px 0}
  #profile .name{max-width:90px}
 }
+
+/* Keep touch gestures on game controls out of native text/image selection. */
+@media (any-pointer: coarse) {
+  #office, #office *, #chat, #chat * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+  #office :is(input, textarea, [contenteditable="true"]), #chat input {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+}
