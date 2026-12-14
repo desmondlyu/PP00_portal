@@ -212,7 +212,7 @@ function ingest(d){
   if(mask().room!==zone)enter(mask().room,mask())
   else Object.assign(me,coord(mask().x,mask().y))
  }else if(prior){
-  stop();Object.assign(me,{x:prior.x,y:prior.y,dir:prior.dir,physics:null,walk:0,mode:'',possess:0,z:0,text:''})
+  stop();Object.assign(me,{x:prior.x,y:prior.y,dir:prior.dir,physics:null,walk:0,mode:'',z:0,text:''})
   const e=world.events.find(e=>e.id===player&&e.at===prior.at)
   if(e){localStorage.setItem('seen'+player,String(e.found));reveal(e)}
   if(document.querySelector('.releaseActions'))close()
@@ -684,7 +684,7 @@ function npcTick(a,dt){
  if(a.id===8){line='巡邏中，記得關燈。';target=space([a.x>12?3:21,7]);if(!mask()&&dist(me,a)<3){say(a,'還沒下班？快回家！',3);puff(a,6,Y)}}
  if(a.id===13){line='全體列隊！';for(let b of actors)if(b.id>=14&&dist(a,b)<6)b.path=route(b,a,true)||[]}
  if(a.id===9)line='請問茶水間怎麼走？'
- if(a.id===12){line='這台機器有點冷…';puff(a,15,V);target=space([6,4]);a.possess=t+2.4}
+ if(a.id===12){line='這台機器有點冷…';puff(a,15,V);target=space([6,4])}
  if(a.id===10)line='下一批晶圓準備好了。'
 
  if(mood)line=mood>0?'今天大漲，請客啦！':'嗚嗚，我的股票…'
@@ -757,7 +757,7 @@ function draw(){
  if(a===me){ctx.fillStyle='#6dfad43b';ctx.beginPath();ctx.ellipse(0,0,16,7,0,0,7);ctx.fill();ctx.strokeStyle=M;ctx.lineWidth=1;ctx.stroke()}
  if(a.physics||a===carry){shadow();ctx.translate(0,-(a===carry?34:a.z||0));if(a.physics)ctx.rotate((t-a.physics.at)*9)}
  if(a===me&&seat){if(me.mode==='bot'){r(-15,-4,31,6,K);r(-13,-6,27,6,W);r(5,-5,4,3,M)}else item('chair');ctx.translate(0,-8)}
- if(a.possess>t)item('pc');else if(a.mode==='box')item('box')
+ if(a.mode==='box')item('box')
  else{if(a.mode==='sleep')ctx.rotate(1.1);human(a.id,t,a.walk,a.dir,a===me&&crown,a.mode,look(a.id))}
  let off=a===carry?74:a===me&&seat?50:a.id===11?22:a.id>=14?45:40
  if(!overview||a===me){tag(all[a.id],sx(a.x),sy(a.y)-off*scale-(a.z||0)*scale,a===me?M:a.id<14?Y:W,a===me?'#143e43f5':'#201e39da',width<560?11:13);speech(a,off)}
