@@ -6,49 +6,97 @@ function panel(x,y,w,h,color){
 function text(c,s,x,y,size,color){
  c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.font='bold '+size+'px system-ui';c.fillText(s,x,y)
 }
-export function door(c,slot,remaining){
- const busy=remaining>0,light=busy?red:mint
- shadow(16)
- panel(-15,-49,30,49,'#70689a')
- panel(-12,-37,24,37,busy?'#ac5576':'#33757f')
- r(-10,-35,19,30,busy?'#d47a8d':'#59bdb6')
- r(-10,-35,2,30,'#ffffff50');r(-10,-3,19,2,ink)
- panel(-14,-51,28,12,ink);text(c,'WC '+slot,0,-45,8,light)
- panel(-9,-31,18,12,ink);text(c,busy?Math.ceil(remaining/1000)+'s':'空',0,-25,8,light)
- panel(5,-15,5,3,cream)
- if(busy){panel(-4,-13,8,6,red);r(-2,-16,5,3,ink);r(-1,-15,3,2,cream)}
- else r(-10,-1,20,2,mint)
+export const ROOM=10
+export const places=[
+ [4,5],[9,5],[14,5],[19,5],[16,10],[20,10],[5,10],[9,10]
+].map(([x,y],i)=>({x,y,slot:i+1,kind:'fixture',type:i<4?'馬桶':i<6?'小便斗':'洗手台'}))
+export function placeAt(x,y){
+ return places.find(o=>{
+  const dx=x-(32*o.x+16),dy=y-(32*o.y+25)
+  return o.slot<=4?Math.abs(dx)<80&&dy>=-130&&dy<7:Math.abs(dx)<33&&dy>=-60&&dy<10
+ })
 }
-// Private cutaway, only rendered on the occupying player's canvas.
-export function insideStall(c,progress,width,height,dpr,player,style,slot){
- const s=Math.min(3.2,(width-24)/128,(height-32)/130)
- c.save();c.setTransform(dpr,0,0,dpr,0,0)
- r(0,0,width,height,'#12132bba');c.translate(width/2,height/2);c.scale(s,s)
- panel(-61,-62,122,124,'#443863');panel(-57,-58,114,116,ink)
- text(c,'WC '+slot+'   •   使用中',0,-49,8,red)
- r(-52,-40,104,73,'#80b9c8')
- for(let i=-52;i<52;i+=13)for(let j=-40;j<31;j+=12)r(i,j,12,11,j<8?'#b6e4db':'#7e92b6')
- panel(26,-15,15,5,'#74658b');panel(29,-19,10,9,cream);r(31,-14,6,11,cream)
- panel(-39,-30,18,21,'#537999');for(let i=0;i<4;i++)r(-37,-27+i*5,14,2,'#86cdcb')
- panel(-17,-10,26,22,cream);r(-15,-8,8,2,blue)
- panel(-10,12,18,11,'#bfbdda');panel(-14,9,29,8,cream)
- const flush=progress>5.8
- if(!flush){
-  c.save();c.translate(0,15+Math.sin(progress*7)*1.4);human(player,progress,false,1,false,'',style);c.restore()
-  for(let i=0;i<3;i++)if(progress>.7+i*.5)r(15+i*5,-27+Math.sin(progress*5+i),3,3,ink)
-  for(const x of [-8,2]){panel(x,8,6,7,"#484078");r(x,14,6,2,ink)}
- }else{
-  r(-10,10,21,4,blue)
-  for(let i=0;i<14;i++){
-   const a=i*2.4+progress*6
-   r(Math.cos(a)*(7+i%4),10+Math.sin(a)*2-(progress*18+i*2)%19,2,2,i%2?cream:blue)
-  }
-  c.save();c.translate(24,19);human(player,progress,true,1,false,'',style);c.restore()
+export function roomFloor(c){
+ c.save()
+ for(let y=0;y<480;y+=24)for(let x=0;x<800;x+=24){
+  r(x,y,24,24,'#69869f');r(x+1,y+1,23,23,(x+y)%48?'#9ec8ca':'#add2d3')
+  r(x+1,y+1,23,1,'#d8e7df')
  }
- const shutter=Math.max(0,1-progress*2,(progress-7.5)*2)
- if(shutter>0){r(-52,-40,104*shutter,73,'#48948f');r(-54+104*shutter,-40,2,73,ink)}
- text(c,progress<.6?'關門上鎖':flush?'沖水中！':'請稍候…',0,43,8,cream)
- r(-47,50,94,3,'#534c77');r(-47,50,94*Math.min(progress/8,1),3,mint);c.restore()
+ for(const [x,w,label] of [[108,264,'洗手區   /   WASH'],[461,264,'小便斗   /   WC']]){
+  panel(x,272,w,116,'#68839e')
+  r(x+3,275,w-6,110,'#859db8')
+  for(let j=0;j<9;j++)r(x+5+j*29,276,1,107,'#ffffff30')
+  text(c,label,x+w/2,375,10,cream)
+ }
+ for(const x of [110,355,464,708]){
+  panel(x,281,12,18,'#e7ecf9')
+  for(let j=0;j<4;j++)r(x+2,284+j*4,8,1,'#7981ad')
+ }
+ text(c,'P P 0 0    •    R E S T R O O M',385,236,11,'#486685')
+ c.restore()
+}
+function toilet(c,x,y,flush){
+ c.save();c.translate(x,y)
+ shadow(24)
+ panel(-18,-42,36,20,'#c0c4e3');panel(-20,-46,40,7,cream);r(8,-36,7,3,'#59619b')
+ panel(-12,-19,24,20,'#acafd6');panel(-18,-25,36,17,'#eff6ff')
+ r(-14,-22,28,10,'#6592be');r(-12,-20,24,7,blue)
+ if(flush>0)for(let j=0;j<12;j++){
+  const a=j*2+flush*5
+  r(Math.cos(a)*11,-17+Math.sin(a)*4,3,2,cream)
+  r(Math.sin(a)*15,-18-(j*3+flush*18)%24,2,3,blue)
+ }
+ c.restore()
+}
+export function fixture(c,o,ms,id,style){
+ const cubicle=o.slot<=4,sink=o.slot>=7
+ const used=ms>0,elapsed=(sink?3:8)-ms/1000
+ const light=used?red:mint
+ const caption=used?'使用中 '+Math.ceil(ms/1000)+'s':'空閒'
+ if(cubicle){
+  panel(-79,-128,158,130,'#7779a9')
+  for(let j=0;j<6;j++)for(let i=0;i<7;i++)r(-76+i*22,-121+j*20,21,19,j<2?'#bbe6dc':'#91a4bd')
+  panel(-74,-116,148,21,'#415577')
+  text(c,'WC 0'+o.slot+'   •   '+caption,0,-106,11,light)
+  for(let x of [-78,72]){panel(x,-126,6,127,'#50507b');r(x,-125,4,123,'#b3ace4')}
+  panel(38,-75,19,7,'#655d92');panel(40,-79,14,14,cream);r(43,-67,9,14,cream)
+  panel(-56,-76,20,20,'#6d96a6')
+  for(let j=0;j<4;j++)r(-54,-74+j*5,16,2,'#baf0e7')
+  toilet(c,0,-32,used&&elapsed>6?elapsed-6:0)
+  const opening=used?0:36
+  for(let x of [-73,opening]){panel(x,-14,73-opening,16,used?'#9b6889':'#477e96');r(x,-14,73-opening,3,used?'#ffb7aa':'#95f0db')}
+  if(used){panel(-8,-13,16,11,red);r(-4,-17,8,4,ink);r(-1,-10,3,6,ink)}
+ }else{
+  panel(-30,-57,60,62,sink?'#416982':'#666397')
+  panel(-27,-54,54,16,ink);text(c,used?Math.ceil(ms/1000)+'s':o.type,0,-46,10,light)
+  if(sink){
+   panel(-27,-35,54,19,blue);r(-22,-31,11,2,cream);r(-26,-28,9,2,cream)
+   panel(-28,-14,56,18,'#dad7eb');panel(-21,-11,40,10,'#628cb4')
+   panel(-4,-20,9,9,'#a4bace');r(-2,-17,5,6,cream);r(20,-21,5,8,mint)
+  }else{
+   for(const x of [-30,26])panel(x,-37,4,43,'#988dc6')
+   panel(-14,-34,28,33,cream);panel(-10,-29,20,21,'#9bc0d8')
+   panel(-15,-10,30,9,'#f0f6ff');r(-10,-9,20,4,blue);r(-3,-33,6,2,ink)
+   if(used&&elapsed>6)for(let k=-1;k<=1;k++)r(k*5,-27,2,17,cream)
+  }
+ }
+ if(used&&id){
+  c.save()
+  const bob=Math.sin(6*elapsed)
+  if(cubicle){
+   c.translate(elapsed>6?27:0,elapsed>6?-22:-32+bob)
+   human(id,elapsed,elapsed>6,1,false,'',style)
+   if(elapsed<=6)for(let x of [-8,2]){panel(x,-6,6,7,'#484078');r(x,0,6,2,ink)}
+  }else{
+   c.translate(14,9+bob);human(id,elapsed,false,-1,false,'',style)
+   if(sink){
+    r(-18,-25,3,12,blue)
+    for(let i=0;i<9;i++)r(-15+7*Math.sin(i+elapsed*5),-10-(i*5+elapsed*15)%15,3,3,i%2?cream:mint)
+   }
+  }
+  c.restore()
+  if(!sink&&elapsed<6)for(let j=0;j<3;j++)r((cubicle?15:-17)+j*5,(cubicle?-69:-27)+Math.sin(elapsed*5+j)*2,3,3,cream)
+ }
 }
 export function accident(c,seconds,id,style){
  const u=Math.max(0,seconds)

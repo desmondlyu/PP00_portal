@@ -1,7 +1,9 @@
+import {ROOM,places} from './restroom.js?v=57'
 export const names=[]
 export const kinds={plant:'龜背芋',chair:'辦公椅',bin:'垃圾桶',box:'紙箱',water:'飲水機',printer:'印表機',wafer:'晶圓盒',cone:'交通錐',pc:'復古電腦',coffee:'咖啡機',catbed:'貓窩',locker:'文件櫃'}
-export const areas=['PP00 辦公室','茶水間','會議室','主管辦公室','休閒遊戲室','地下實驗室','頂樓花園','地下停車場','秘密通道','隱藏寶物房']
+export const areas=['PP00 辦公室','茶水間','會議室','主管辦公室','休閒遊戲室','地下實驗室','頂樓花園','地下停車場','秘密通道','隱藏寶物房','廁所與洗手間']
 export const hints=['找找走道上會動的物品','來一杯特調，跑得更快','小心處長臨時加開會議','書架後有秘密通道','找街機挑戰反應速度','點機台或控制台，操作測試機、晶圓裝載機和高溫爐','尋找躲在花園裡的橘貓','騎上辦公椅，衝過三座旗門','跟著發光腳印走','打開寶箱，戴上皇冠']
+hints.push('靠近設備按「調查」，或直接點馬桶、小便斗、洗手台。')
 export const rooms=areas.map((name,i)=>{
  const objs=[],floor=[],gates=[]
  const put=(kind,x,y,extra={})=>objs.push({kind,x,y,...extra})
@@ -14,8 +16,8 @@ export const rooms=areas.map((name,i)=>{
  gate(12,0,-1);gate(1,6,1);gate(23,6,2);gate(21,0,3);gate(3,0,4)
  rug(9,4,7,7,1);rug(2,2,6,4);rug(17,2,6,4);rug(2,9,6,4);rug(17,9,6,4)
  for(const x of [3,18])for(const y of [3,10]){desks(x,y,4);for(let j=0;j<4;j++)put('divider',x+j,y-1)}
- put('wc',5,0,{slot:1});put('wc',6,0,{slot:2})
- for(let x of [1,17,18,23])put('shelf',x,0)
+ gate(17,0,ROOM)
+ for(let x of [1,5,6,18,23])put('shelf',x,0)
  pots([0,0],[4,0],[9,1],[15,1],[20,0],[24,0],[2,3],[7,3],[17,3],[22,3],[10,5],[15,9],[7,10],[22,10],[2,10],[17,10],[0,14],[24,14])
  for(const [k,x,y] of [['water',9,3],['printer',15,3],['wafer',16,3],['bin',7,5],['box',8,5],['bin',17,5],['pc',11,11],['chair',11,12],['printer',1,11],['coffee',23,9],['locker',8,1],['box',16,11],['water',8,11],['catbed',14,11],['cone',1,8],['box',23,12],['sofa',12,11],['sofa',13,11]])put(k,x,y)
  }else if(i===1){
@@ -48,7 +50,12 @@ export const rooms=areas.map((name,i)=>{
  }else if(i===8){
  for(let x=2;x<23;x++)if(x!==8&&x!==17){put('box',x,4);put('box',x,10)}
  gate(22,7,9);put('cone',4,7)
+ }else if(i===ROOM){
+  objs.push(...places)
+  for(let x=2;x<=21;x++)for(let y=2;y<=5;y++){
+   if(!places.some(o=>o.x===x&&o.y===y))put('partition',x,y)
+  }
  }else{rug(6,3,13,9,2);for(let x of [7,9,15,17]){put('wafer',x,6);put('box',x,9)}put('chest',12,6)}
- if(i){pots([1,1],[23,13],[1,13],[10,0],[14,0]);put('bin',2,9);put('box',21,11);if(i!==8)put('plant',21,4)}
+ if(i&&i!==ROOM){pots([1,1],[23,13],[1,13],[10,0],[14,0]);put('bin',2,9);put('box',21,11);if(i!==8)put('plant',21,4)}
  return {name,i,objs,floor,gates}
 })

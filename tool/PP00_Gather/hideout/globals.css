@@ -129,4 +129,3 @@ button.swapInstead{display:flex;margin:auto;border:0;background:transparent;colo
 #wcBtn{left:50%;transform:translateX(-50%);bottom:137px;white-space:nowrap;background:#902f51;color:#fff6cd;border:2px solid #ffab97;box-shadow:0 3px #422141;padding:9px 14px;font-size:15px}
 @media(max-width:680px){#wcBtn{bottom:110px}}
 @media(max-height:520px){#wcBtn{bottom:80px}}
-body.inStall #hud>*:not(#chatBtn){visibility:hidden}
