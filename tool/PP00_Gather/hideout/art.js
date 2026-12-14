@@ -23,6 +23,75 @@ function monitor(x,y,alt=0){
  for(let i=0;i<4;i++){r(x-7,y-16+i*2,2,1,U);r(x-4,y-16+i*2,(i*7+alt)%9+3,1,i%2?W:col)}
  r(x+6,y-6,2,1,T)
 }
+// Shared cabinet palette and pixel grid. Main units and consoles use the same clock.
+const ice='#d6daff',steel='#8985b7',glass='#172443',sky='#8deaff',heat='#ff8a63'
+function label(text,x,y,color,size=7,width=50){
+ c.save();c.fillStyle=color;c.font='bold '+size+'px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y,width);c.restore()
+}
+function vent(x,y,w){
+ for(let j=0;j<3;j++){r(x,y+j*3,w,2,D);r(x,y+j*3,w,1,steel)}
+}
+function wafer(x,y){
+ oval(x,y+1,8,3,K);oval(x,y,8,2,sky);oval(x+1,y,5,2,U);r(x-4,y-1,4,1,W)
+}
+export function machine(a,seconds){
+ const phase=(seconds+a.unit*2.7)%12,run=phase<9
+ const light=run?[T,sky,heat][a.family]:[T,T,sky][a.family]
+ const temp=run?(a.unit===2?'130':'125'):'25'
+ const status=[run?'RUN':'PASS',run?'LOAD':'ALIGN',temp+'°C'][a.family]
+ if(a.console){
+  shadow(19);box(-13,-22,26,19,steel);r(-12,-20,23,15,ice)
+  r(-2,-17,1,11,steel);vent(2,-15,7);box(-5,-13,1,3,D)
+  slab(-17,-24,34,5,ice,D,2);r(-15,-22,19,2,K);r(9,-23,5,3,light)
+  box(-3,-31,6,6,D);slab(-16,-47,32,18,steel,K,2);r(-14,-45,28,14,glass)
+  label(status,0,-40,light,7,26);r(-11,-35,22,2,D);r(-11,-35,run?2+20*phase/9:22,2,light)
+  return
+ }
+ shadow(34);box(-26,-8,52,6,D);r(-24,-3,7,4,K);r(17,-3,7,4,K)
+ const top=[-53,-57,-63][a.family]
+ box(-30,top,60,-top-6,steel);r(-29,top+1,54,-top-9,ice)
+ r(-29,top+1,2,-top-10,W);r(25,top,2,-top-6,L)
+ slab(-31,top-4,62,6,W,steel,3);r(-29,top+3,54,2,[U,sky,heat][a.family])
+ // Two-colour tower light and feet.
+ box(20,top-11,2,7,D);box(18,top-18,6,11,K)
+ r(19,top-17,4,4,phase%1<.75?light:steel);r(19,top-12,4,4,run?Y:T)
+ r(19,top-17,1,3,W)
+ if(a.family===0){
+  // Test head, socket array and a live signal trace.
+  box(-26,-44,29,24,D);r(-24,-42,25,19,glass)
+  for(let j=0;j<21;j++){
+   const high=(j+Math.floor(seconds*9))%8<4
+   r(-22+j,-37,1,12,'#2c3855');r(-22+j,high?-38:-32,1,(j+Math.floor(seconds*9))%4===3?7:2,T)
+  }
+  box(7,-44,15,29,steel);vent(10,-40,9);dot(14,-25,P);dot(14,-19,T)
+  slab(-30,-20,37,12,steel,D,4);box(-25,-18,26,8,glass)
+  for(let i=0;i<6;i++)r(-23+i*4,-16,3,4,run&&Math.floor(phase*3)%6===i?Y:U)
+  label('ATE',15,-10,K,6)
+ }else if(a.family===1){
+  // Glass enclosure with a telescoping wafer shuttle and twin load ports.
+  box(-26,-48,48,28,B);r(-24,-46,44,24,glass)
+  r(-22,-45,2,21,'#375780');r(16,-45,2,21,'#375780')
+  const dx=run?Math.round(12*Math.sin(phase*Math.PI*2/3)):0
+  r(-19,-28,34,3,steel);box(dx-5,-32,6,8,ice);r(dx-3,-36,2,5,Y)
+  wafer(dx-2,-37);r(-22,-44,13,1,sky)
+  for(const x of [-26,-2]){
+   slab(x,-20,22,10,B,D,4);box(x+3,-22,16,11,'#4f53a0')
+   for(let j=0;j<3;j++)r(x+5,-21+j*3,12,1,j===1?sky:L)
+  }
+ }else{
+  // Thick insulated door, inspection window and temperature controller.
+  box(-26,-54,33,44,steel);box(-24,-52,29,40,D)
+  box(-21,-49,23,30,run?'#863956':'#264872')
+  for(let j=0;j<4;j++){
+   r(-19,-45+j*7,19,3,light);r(-17,-46+j*7,15,2,run?Y:W)
+   if(run)r(-19+Math.floor(phase*5+j*3)%16,-45+j*7,3,2,W)
+  }
+  box(3,-40,3,13,W);box(10,-52,13,15,glass)
+  label(temp,16,-47,light,6,12);label('°C',16,-41,W,5)
+  dot(16,-31,P);vent(12,-22,9)
+ }
+}
+
 export function item(kind,t=0,alt=0){
  const f=kind==='plant';shadow(f?9:14);
  switch(kind){
@@ -62,8 +131,8 @@ export function item(kind,t=0,alt=0){
  case 'door':box(-16,-47,32,47,D);box(-13,-43,26,41,'#262844');for(let j of [-12,1]){r(j,-42,11,40,'#6e74a4');r(j,-40,10,4,'#9899cf');r(j+2,-32,6,11,'#403c70');r(j+3,-31,4,9,'#68beda')}
  r(-16,-2,32,3,T);r(-7,-47,14,3,T);for(let j=0;j<3;j++){r(-5+j*2,4+j,2,2,T);r(4-j*2,4+j,2,2,T)}break;
  case 'board':slab(-29,-39,58,29,W,D);for(let j=0;j<6;j++)r(-25+j*5,-19-j*2,4,6+j*2,[T,U,P][j%3]);for(let j=0;j<3;j++)r(10,-32+j*5,15-j*2,2,B);break;
- case 'arcade':case 'tester':
- box(-13,-41,26,40,kind==='arcade'?D:'#b4c0eb');box(-14,-43,28,7,kind==='arcade'?P:U);r(-10,-41,20,2,W);box(-10,-34,20,16,'#203454');for(let j=0;j<8;j++)r(-8+j*2,-27+Math.sin(t*4+j)*4,2,2,T);slab(-13,-15,26,6,'#8377ab',D,2);r(-8,-18,2,7,K);box(-9,-19,4,4,P);r(4,-14,5,3,Y);r(-7,-6,15,2,K);break;
+ case 'arcade':
+ box(-13,-41,26,40,D);box(-14,-43,28,7,P);r(-10,-41,20,2,W);box(-10,-34,20,16,'#203454');for(let j=0;j<8;j++)r(-8+j*2,-27+Math.sin(t*4+j)*4,2,2,T);slab(-13,-15,26,6,'#8377ab',D,2);r(-8,-18,2,7,K);box(-9,-19,4,4,P);r(4,-14,5,3,Y);r(-7,-6,15,2,K);break;
  case 'flag':box(-2,-32,3,32,W);r(0,-32,15,11,P);for(let j=0;j<4;j++)r(2+j*3,-32+3*(j%2),3,3,W);break;
  case 'chest':slab(-13,-21,26,18,'#bc5e4b',A,3);r(-12,-13,24,3,Y);for(let x of [-11,9])r(x,-20,3,18,Y);box(-3,-14,6,6,Y);dot(0,-11,K);dot(7,-25+Math.sin(t*5),Y);break
  }}
@@ -110,6 +179,16 @@ export function buildRoom(level,ctx){
  for(let y=0;y<95;y++)r(x+7-y*.48,y,83,1,'rgba(255,221,155,'+(night?.04:.2)*(1-y/95)+')')
  }
 
+ if(level.i===5){
+  for(const a of level.objs.filter(o=>o.kind==='tester'&&!o.console)){
+   const x=a.x*32+16,y=a.y*32+25
+   const tint=[U,sky,heat][a.family]
+   r(x-42,y-44,166,62,'#23204352')
+   r(x-42,y+12,166,2,'#d0c4fa77')
+   for(let i=0;i<5;i++)r(x-40+i*7,y+12,4,2,tint)
+   r(x+29,y-5,60,3,K);r(x+30,y-5,58,1,tint)
+  }
+ }
  if(level.i===0){
  const badge='#ffffff34';
  for(const j of [0,1]){

@@ -1,7 +1,7 @@
 export const names=[]
 export const kinds={plant:'龜背芋',chair:'辦公椅',bin:'垃圾桶',box:'紙箱',water:'飲水機',printer:'印表機',wafer:'晶圓盒',cone:'交通錐',pc:'復古電腦',coffee:'咖啡機',catbed:'貓窩',locker:'文件櫃'}
 export const areas=['PP00 辦公室','茶水間','會議室','主管辦公室','休閒遊戲室','地下實驗室','頂樓花園','地下停車場','秘密通道','隱藏寶物房']
-export const hints=['找找走道上會動的物品','來一杯特調，跑得更快','小心處長臨時加開會議','書架後有秘密通道','找街機挑戰反應速度','點測試機啟動晶圓測試','尋找躲在花園裡的橘貓','騎上辦公椅，衝過三座旗門','跟著發光腳印走','打開寶箱，戴上皇冠']
+export const hints=['找找走道上會動的物品','來一杯特調，跑得更快','小心處長臨時加開會議','書架後有秘密通道','找街機挑戰反應速度','點機台或控制台，操作測試機、晶圓裝載機和高溫爐','尋找躲在花園裡的橘貓','騎上辦公椅，衝過三座旗門','跟著發光腳印走','打開寶箱，戴上皇冠']
 export const rooms=areas.map((name,i)=>{
  const objs=[],floor=[],gates=[]
  const put=(kind,x,y,extra={})=>objs.push({kind,x,y,...extra})
@@ -28,7 +28,16 @@ export const rooms=areas.map((name,i)=>{
  }else if(i===4){
  rug(4,4,17,7,3);for(let x of [5,7,10,14,17,19])put('arcade',x,3);for(let x=8;x<=16;x++)put('sofa',x,10);put('pc',12,6)
  }else if(i===5){
- rug(4,2,17,10,0);for(let x of [5,8,11,14,17,20]){put('tester',x,4);put('wafer',x,5);put('tester',x,10)}gate(22,1,9)
+ rug(3,2,19,10,0)
+ const models=['T5830ES','EFEM-A','Burn-In','T5385ES','EFEM-B','HTOL']
+ models.forEach((model,unit)=>{
+  const family=unit%3,x=5+family*6,y=unit<3?4:10
+  for(const offset of [0,3]){
+   put('tester',x+offset,y,{family,unit,model,console:offset!==0})
+   if(y===4)put('wafer',x+offset,5)
+  }
+ })
+ gate(22,1,9)
  }else if(i===6){
  for(let x of [4,8,16,20])for(let y of [3,6,9,12]){put('tree',x,y);put('plant',x+1,y)}
  for(let x=10;x<=14;x++)put('sofa',x,11);put('catbed',17,7)

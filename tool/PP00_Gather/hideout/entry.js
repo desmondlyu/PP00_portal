@@ -16,12 +16,12 @@ form.onsubmit=async e=>{
   if(!data.token)throw Error('登入失敗')
   loggedIn=true
   form.reset()
-  await import('./engine.js?v=54')
+  await import('./engine.js?v=55')
  }catch(err){document.getElementById('error').textContent=err.message;btn.disabled=false}
 }
 
 import {styles,clothes} from './characters.js'
-import {pen,human,stage} from './art.js'
+import {pen,human,stage} from './art.js?v=55'
 const byId=id=>document.getElementById(id)
 let face=0,wear=0,pose=1,custom=false
 function choices(id,labels,select){

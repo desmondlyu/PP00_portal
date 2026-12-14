@@ -3,9 +3,9 @@ import {patrol,gateFor,counterChance} from './patrol.js?v=51'
 import {market} from './market.js?v=53'
 import {rpc,interactNPC,deliver,leave,receive,cast,connected,online} from './link.js?v=52'
 import {styles,clothes} from './characters.js'
-import {stage} from './art.js'
-import {areas,rooms,names,kinds,hints} from './world.js'
-import {pen,human,item,buildRoom,r,shadow} from './art.js'
+import {stage} from './art.js?v=55'
+import {areas,rooms,names,kinds,hints} from './world.js?v=55'
+import {pen,human,item,machine,buildRoom,r,shadow} from './art.js?v=55'
 import {content,icon} from './ui.js'
 import {setupChat} from './talk.js?v=52'
 const $=id=>document.getElementById(id)
@@ -328,7 +328,7 @@ function syncPatrol(fresh=false){
 }
 function enter(idx,p){
  zone=idx;room=rooms[idx];seat=false;mult=0;carry=null;follow=null;race=0;aim=null;burst=null;fx=[];selected=null;slideX=slideY=0
- const spawn=p||space(idx===0?[12,7]:[12,3]);Object.assign(me,{x:spawn.x,y:spawn.y,path:[],dir:p?.dir||1,physics:null,after:null,mode:'',text:''});cam.x=me.x;cam.y=me.y
+ const spawn=p||space(idx===0||idx===5?[12,7]:[12,3]);Object.assign(me,{x:spawn.x,y:spawn.y,path:[],dir:p?.dir||1,physics:null,after:null,mode:'',text:''});cam.x=me.x;cam.y=me.y
  under.setTransform(1,0,0,1,16,110);under.clearRect(-16,-110,832,608);buildRoom(room,under)
  actors=[];syncActors()
  syncPatrol(true)
@@ -550,7 +550,12 @@ function walk(a,dt,speed){
 function interact(o){
  if(o.kind==='door'){if(o.d===-1)mapDialog();else{if(o.d===9)unlock=true;travel(o.d)}return}
  if(o.kind==='book')return travel(8)
- if(o.kind==='tester'){puff(o,35,M);say(me,'晶圓測試 PASS！');chime();return}
+ if(o.kind==='tester'){
+  const main=room.objs.find(v=>v.unit===o.unit&&!v.console)
+  puff(main,24,[M,V,Y][o.family]);chime()
+  say(me,o.model+' · '+['晶圓測試 PASS！','晶圓對位完成！','溫控檢查完成！'][o.family])
+  return
+ }
  if(o.kind==='chest'){crown=true;localStorage.setItem('pp.crown.'+player,'y');update();puff(me,50);chime();tell('找到隱藏寶物！獲得黃金皇冠。');return}
  if(o.kind==='arcade'){modal('街機挑戰','等按鈕變成綠色再點下去。');let start=0;let b=btn($('body'),'準備…',()=>{if(start>0){let ms=Math.round(performance.now()-start);tell('反應時間 '+ms+' ms！');chime()}else tell('太快了！再試試。');close()});setTimeout(()=>{start=performance.now();b.textContent='現在！';b.className='primary'},800+Math.random()*2000);return}
  if(o.kind==='sofa'){say(me,'休息一下…');me.mode='sleep';return}
@@ -747,7 +752,11 @@ function draw(){
  let age=(now()-a.at)/3600000,beat=(performance.now()/1000)%7
  if(age>=1&&beat<.72)ctx.translate(rx(Math.sin(beat*30)*1.6),0)
  if(age>=3&&beat<1.2)tag(age>12?'哈啾！':age>=6?'Zzz':'💧',sx(a.x),sy(a.y)-36*scale,Y)
- if(['coffee','tester','arcade','chest'].includes(a.kind))item(a.kind,t,a.alt);else cached(a.kind,a.alt)
+ if(a.kind==='tester'){
+  machine(a,now()/1000)
+  if(!a.console)tag(a.model,sx(a.x),sy(a.y)-([67,71,77][a.family]+5)*scale,[V,'#92e8ff','#ffcc88'][a.family],K,overview?10:12)
+ }
+ else if(['coffee','arcade','chest'].includes(a.kind))item(a.kind,t,a.alt);else cached(a.kind,a.alt)
  if(a.kind==='door')tag(a.d<0?'電梯':areas[a.d],sx(a.x),sy(a.y)+(a.y===0&&sy(a.y)-54*scale<105?14:-54)*scale,M,'#17182eea',overview?11:13)
  if(a.kind==='flag')tag(['①','②','③'][[5,12,19].indexOf(a.x)],sx(a.x),sy(a.y)-40*scale,Y)
  if(a.key&&bubbles.has(a.key))speech({...bubbles.get(a.key),x:a.x,y:a.y},46)
@@ -804,9 +813,14 @@ function click(e){
  if(mask()){if(gx===me.x&&gy===me.y)hide();else sneak(gx,gy);return}
  let o=objAt(gx,gy)
  const gate=room.objs.find(a=>a.kind==='door'&&Math.abs(a.x*32+16-x)<18&&y>=a.y*32-35&&y<=a.y*32+26);if(gate)o=gate
- if(!o&&gy<14){let below=objAt(gx,gy+1);if(below&&['door','tree','locker','shelf','book','tester','water','arcade'].includes(below.kind)&&y<=(gy+1)*32&&y>(gy+1)*32-19)o=below}
+ if(!o&&gy<14){let below=objAt(gx,gy+1);if(below&&['door','tree','locker','shelf','book','water','arcade'].includes(below.kind)&&y<=(gy+1)*32&&y>(gy+1)*32-19)o=below}
  let a=actors.find(a=>Math.abs(a.x*32+16-x)<12&&y<a.y*32+26&&y>a.y*32-7)
  if(a&&!o)return profile(a.id)
+ if(!o&&zone===5)o=room.objs.find(v=>{
+  if(v.kind!=='tester')return false
+  const dy=v.y*32+25-y
+  return Math.abs(v.x*32+16-x)<=(v.console?17:31)&&dy>=0&&dy<=(v.console?48:[71,75,81][v.family])
+ })
  if(!o&&zone===0&&board.click(x,y))return
  if(o){if(dist(o,me)>1.6)go(o,()=>interact(o),true);else{stop();interact(o)}}
  else if(inside(gx,gy))go({x:gx,y:gy})
