@@ -1,0 +1,44 @@
+export const names=[]
+export const kinds={plant:'龜背芋',chair:'辦公椅',bin:'垃圾桶',box:'紙箱',water:'飲水機',printer:'印表機',wafer:'晶圓盒',cone:'交通錐',pc:'復古電腦',coffee:'咖啡機',catbed:'貓窩',locker:'文件櫃'}
+export const areas=['PP00 辦公室','茶水間','會議室','主管辦公室','休閒遊戲室','地下實驗室','頂樓花園','地下停車場','秘密通道','隱藏寶物房']
+export const hints=['找找走道上會動的物品','來一杯特調，跑得更快','小心處長臨時加開會議','書架後有秘密通道','找街機挑戰反應速度','點測試機啟動晶圓測試','尋找躲在花園裡的橘貓','騎上辦公椅，衝過三座旗門','跟著發光腳印走','打開寶箱，戴上皇冠']
+export const rooms=areas.map((name,i)=>{
+ const objs=[],floor=[],gates=[]
+ const put=(kind,x,y,extra={})=>objs.push({kind,x,y,...extra})
+ const rug=(x,y,w,h,col=0)=>floor.push({x,y,w,h,col})
+ const gate=(x,y,d)=>{put('door',x,y,{d});gates.push({x,y,d})}
+ const desks=(x,y,n=3)=>{for(let j=0;j<n;j++){put('desk',x+j,y,{alt:(x+y+j)%4});put('chair',x+j,y+1)}}
+ const pots=(...a)=>a.forEach(([x,y])=>put('plant',x,y))
+ if(i)gate(12,0,0)
+ if(!i){
+ gate(12,0,-1);gate(1,6,1);gate(23,6,2);gate(21,0,3);gate(3,0,4)
+ rug(9,4,7,7,1);rug(2,2,6,4);rug(17,2,6,4);rug(2,9,6,4);rug(17,9,6,4)
+ for(const x of [3,18])for(const y of [3,10]){desks(x,y,4);for(let j=0;j<4;j++)put('divider',x+j,y-1)}
+ for(let x of [1,5,6,17,18,23])put('shelf',x,0)
+ pots([0,0],[4,0],[9,1],[15,1],[20,0],[24,0],[2,3],[7,3],[17,3],[22,3],[10,5],[15,9],[7,10],[22,10],[2,10],[17,10],[0,14],[24,14])
+ for(const [k,x,y] of [['water',9,3],['printer',15,3],['wafer',16,3],['bin',7,5],['box',8,5],['bin',17,5],['pc',11,11],['chair',11,12],['printer',1,11],['coffee',23,9],['locker',8,1],['box',16,11],['water',8,11],['catbed',14,11],['cone',1,8],['box',23,12],['sofa',12,11],['sofa',13,11]])put(k,x,y)
+ }else if(i===1){
+ rug(4,4,17,8,2);for(let x=3;x<=9;x++)put(x===4||x===8?'coffee':'counter',x,2)
+ for(let x of [5,11,17]){put('table',x,7);put('table',x+1,7);put('chair',x,8);put('chair',x+1,6)}
+ put('water',10,2);put('locker',15,2);put('locker',16,2);put('catbed',20,9);gate(22,1,4)
+ }else if(i===2||i===3){
+ rug(5,3,15,9,i===2?1:2);put('board',12,2)
+ if(i===2){for(let x=8;x<17;x++){put('table',x,7);if(x%2===0){put('chair',x,8);put('chair',x,6)}}gate(22,1,8)}
+ else{desks(10,6,4);for(let x=15;x<=21;x++)put(x===18?'book':'shelf',x,2);put('sofa',8,10);put('sofa',9,10);put('coffee',6,5)}
+ }else if(i===4){
+ rug(4,4,17,7,3);for(let x of [5,7,10,14,17,19])put('arcade',x,3);for(let x=8;x<=16;x++)put('sofa',x,10);put('pc',12,6)
+ }else if(i===5){
+ rug(4,2,17,10,0);for(let x of [5,8,11,14,17,20]){put('tester',x,4);put('wafer',x,5);put('tester',x,10)}gate(22,1,9)
+ }else if(i===6){
+ for(let x of [4,8,16,20])for(let y of [3,6,9,12]){put('tree',x,y);put('plant',x+1,y)}
+ for(let x=10;x<=14;x++)put('sofa',x,11);put('catbed',17,7)
+ }else if(i===7){
+ for(let x=4;x<22;x+=3){put('cone',x,3);put('cone',x,12)}
+ for(let x of [5,12,19])put('flag',x,x===12?9:6);put('chair',3,8)
+ }else if(i===8){
+ for(let x=2;x<23;x++)if(x!==8&&x!==17){put('box',x,4);put('box',x,10)}
+ gate(22,7,9);put('cone',4,7)
+ }else{rug(6,3,13,9,2);for(let x of [7,9,15,17]){put('wafer',x,6);put('box',x,9)}put('chest',12,6)}
+ if(i){pots([1,1],[23,13],[1,13],[10,0],[14,0]);put('bin',2,9);put('box',21,11);if(i!==8)put('plant',21,4)}
+ return {name,i,objs,floor,gates}
+})
