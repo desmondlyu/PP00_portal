@@ -24,5 +24,5 @@ for(let i=0;i<=160;i++){
  accident(ctx,i/20,14,i%30)
  assert.equal(depth,0)
 }
-for(const s of ['空閒','使用中 8s','小便斗','洗手台','3s'])assert(labels.some(l=>l.includes(s)))
+for(const s of ['空閒','使用中','小便斗','洗手台','3s'])assert(labels.some(l=>l.includes(s)))
 console.log('PASS restroom layout, touch targets, occupancy, animations and fall/recovery')

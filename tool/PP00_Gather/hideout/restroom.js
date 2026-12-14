@@ -48,11 +48,11 @@ function toilet(c,x,y,flush){
  }
  c.restore()
 }
-export function fixture(c,o,ms,id,style){
+export function fixture(c,o,ms,id,style,age=Infinity){
  const cubicle=o.slot<=4,sink=o.slot>=7
- const used=ms>0,elapsed=(sink?3:8)-ms/1000
+ const used=ms>0,elapsed=sink?3-ms/1000:(performance.now()/1000)%6
  const light=used?red:mint
- const caption=used?'使用中 '+Math.ceil(ms/1000)+'s':'空閒'
+ const caption=used?'使用中':'空閒'
  if(cubicle){
   panel(-79,-128,158,130,'#7779a9')
   for(let j=0;j<6;j++)for(let i=0;i<7;i++)r(-76+i*22,-121+j*20,21,19,j<2?'#bbe6dc':'#91a4bd')
@@ -62,13 +62,16 @@ export function fixture(c,o,ms,id,style){
   panel(38,-75,19,7,'#655d92');panel(40,-79,14,14,cream);r(43,-67,9,14,cream)
   panel(-56,-76,20,20,'#6d96a6')
   for(let j=0;j<4;j++)r(-54,-74+j*5,16,2,'#baf0e7')
-  toilet(c,0,-32,used&&elapsed>6?elapsed-6:0)
+  toilet(c,0,-32,used&&elapsed>5?elapsed-5:0)
+  c.save()
+  if(age<1.05)c.translate(Math.round(Math.sin(age*78)*4),-Math.abs(Math.sin(age*23))*3)
   const opening=used?0:36
   for(let x of [-73,opening]){panel(x,-14,73-opening,16,used?'#9b6889':'#477e96');r(x,-14,73-opening,3,used?'#ffb7aa':'#95f0db')}
   if(used){panel(-8,-13,16,11,red);r(-4,-17,8,4,ink);r(-1,-10,3,6,ink)}
+  c.restore()
  }else{
   panel(-30,-57,60,62,sink?'#416982':'#666397')
-  panel(-27,-54,54,16,ink);text(c,used?Math.ceil(ms/1000)+'s':o.type,0,-46,10,light)
+  panel(-27,-54,54,16,ink);text(c,used?(sink?Math.ceil(ms/1000)+'s':'使用中'):o.type,0,-46,10,light)
   if(sink){
    panel(-27,-35,54,19,blue);r(-22,-31,11,2,cream);r(-26,-28,9,2,cream)
    panel(-28,-14,56,18,'#dad7eb');panel(-21,-11,40,10,'#628cb4')
@@ -77,16 +80,16 @@ export function fixture(c,o,ms,id,style){
    for(const x of [-30,26])panel(x,-37,4,43,'#988dc6')
    panel(-14,-34,28,33,cream);panel(-10,-29,20,21,'#9bc0d8')
    panel(-15,-10,30,9,'#f0f6ff');r(-10,-9,20,4,blue);r(-3,-33,6,2,ink)
-   if(used&&elapsed>6)for(let k=-1;k<=1;k++)r(k*5,-27,2,17,cream)
+   if(used&&elapsed>5)for(let k=-1;k<=1;k++)r(k*5,-27,2,17,cream)
   }
  }
  if(used&&id){
   c.save()
   const bob=Math.sin(6*elapsed)
   if(cubicle){
-   c.translate(elapsed>6?27:0,elapsed>6?-22:-32+bob)
-   human(id,elapsed,elapsed>6,1,false,'',style)
-   if(elapsed<=6)for(let x of [-8,2]){panel(x,-6,6,7,'#484078');r(x,0,6,2,ink)}
+   c.translate(0,-32+bob)
+   human(id,elapsed,false,1,false,'',style)
+   for(let x of [-8,2]){panel(x,-6,6,7,'#484078');r(x,0,6,2,ink)}
   }else{
    c.translate(14,9+bob);human(id,elapsed,false,-1,false,'',style)
    if(sink){
@@ -119,6 +122,29 @@ export function accident(c,seconds,id,style){
  for(let i=0;i<10;i++){
   const p=(u*1.8+i*.32)%1,x=(i%2?1:-1)*(16+p*22)
   r(x,-8-27*Math.sin(p*Math.PI),3,3,u>6?blue:'#be703b')
+ }
+ c.restore()
+}
+
+// Two kicks, each followed by a short burst at the point of impact.
+export function drawKick(c,e,o,age){
+ if(age>=1)return
+ const reach=Math.sin(Math.PI*(age*2%1))**2
+ const x=32*(e.x-o.x),y=32*(e.y-o.y)
+ c.save()
+ c.translate(o.x*32+16,o.y*32+25)
+ const dx=x>0?-12:12,dy=-5
+ const endX=x+dx*reach,endY=y+(dy-y)*reach
+ for(let i=0;i<=12;i++){
+  const u=i/12
+  r(x+dx*reach*u-3,y-5+(endY-y+5)*u,7,6,ink)
+  r(x+dx*reach*u-2,y-4+(endY-y+5)*u,5,3,'#706aa4')
+ }
+ panel(endX-6,endY-5,13,8,'#f78145')
+ r(endX-5,endY,11,2,cream)
+ if(reach>.65)for(let i=0;i<10;i++){
+  const a=i*Math.PI/5,d=9+reach*8
+  r(endX+Math.cos(a)*d,dy+Math.sin(a)*d,4,4,i%2?cream:'#ffca44')
  }
  c.restore()
 }

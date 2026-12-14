@@ -1,11 +1,11 @@
-import {ROOM,places,fixture,placeAt,roomFloor,accident} from './restroom.js?v=57'
+import {drawKick,ROOM,places,fixture,placeAt,roomFloor,accident} from './restroom.js?v=58'
 import {schedule,climate,ambience} from './life.js?v=52'
 import {patrol,gateFor,counterChance} from './patrol.js?v=51'
 import {market} from './market.js?v=53'
 import {rpc,interactNPC,deliver,leave,receive,cast,connected,online} from './link.js?v=52'
 import {styles,clothes} from './characters.js'
 import {stage} from './art.js?v=55'
-import {areas,rooms,names,kinds,hints} from './world.js?v=57'
+import {areas,rooms,names,kinds,hints} from './world.js?v=58'
 import {pen,human,item,machine,buildRoom,r,shadow} from './art.js?v=55'
 import {content,icon} from './ui.js'
 import {setupChat} from './talk.js?v=52'
@@ -163,13 +163,19 @@ function lifeTick(a,dt){
 }
 
 let wc={left:Infinity,slot:0,until:0},stalls={},occupants={},lastUrgent=false
-const occupied=()=>wc.until>now()
+const resting=()=>wc.since>0&&wc.slot>=1&&wc.slot<=6
+const occupied=()=>resting()||wc.until>now()
+async function exitWC(){
+ if(!resting()||busy)return
+ if(await request('wc_exit',{since:wc.since})){sound(570);tell('沖水完成！')}
+}
 const wcActive=()=>!document.hidden&&!document.body.classList.contains('pure')&&!mask()
 const wcButton=node('button','','',$('hud'))
-wcButton.id='wcBtn';wcButton.hidden=true;wcButton.onclick=()=>visit()
+wcButton.id='wcBtn';wcButton.hidden=true;wcButton.onclick=()=>resting()?exitWC():visit()
 function updateWC(){
  const urgent=wc.left<=60000&&!mask()&&!occupied()
- wcButton.hidden=!urgent
+ wcButton.hidden=!urgent&&!resting()
+ if(resting())wcButton.textContent='沖水並離開'+(wc.slot<=4?'隔間':'小便斗')
  if(urgent){
   wcButton.textContent='快去廁所！ '+Math.ceil(wc.left/1000)+' 秒 ›'
   if(!lastUrgent){tell('肚子咕嚕咕嚕…按「快去廁所」自動帶路！');sound(240);sound(160,.2,.18)}
@@ -185,14 +191,16 @@ function visit(chosen){
  if(mask())return tell('請先解除偽裝。')
  const free=o=>!(stalls[o.slot]>now())
  const target=chosen?places.find(o=>o.slot===chosen):places.filter(o=>o.slot<=6&&free(o)).sort((a,b)=>dist(a,me)-dist(b,me))[0]
- if(!target||!free(target))return tell('使用中，請稍候或選另一個位置。')
+ const owner=target&&chosen&&target.slot<=4&&!free(target)&&occupants[target.slot]
+ if(!target||!free(target)&&!owner)return tell('使用中，請稍候或選另一個位置。')
  close()
  if(zone!==ROOM)enter(ROOM)
  seat=false;carry=null
  function use(){
   if(zone!==ROOM||dist(me,target)>1.73||occupied())return
+  if(owner){stop();return request('kick',{stall:target.slot,owner})}
   if(!free(target))return chosen?tell('使用中！'):visit()
-  stop();request('wc',{stall:target.slot})
+  stop();request('wc',{stall:target.slot,hold:true})
  }
  if(dist(me,target)<=1.73)use();else go(target,use,true)
 }
@@ -226,10 +234,10 @@ function syncActors(){
 }
 function ingest(d){
  const prior=mask(),first=!world
- const oldUntil=wc.until
+ const oldUntil=wc.until,oldSince=wc.since
  stalls=d.stalls||{};occupants=d.occupants||{}
  if(d.wc)wc=d.wc
- if(wc.until>now()&&oldUntil!==wc.until){
+ if(resting()?oldSince!==wc.since:wc.until>now()&&oldUntil!==wc.until){
   freezeWC()
   if(wc.slot<0){shake=6;sound(130,.35);tell('來不及了！')}
   else sound(430,.1)
@@ -249,6 +257,7 @@ function ingest(d){
  people=d.people;world=next;rev=d.rev
  if(first)return
  syncActors()
+ effectsFrom(d)
  if(mask()){
   if(mask().room!==zone)enter(mask().room,mask())
   else Object.assign(me,coord(mask().x,mask().y))
@@ -260,18 +269,18 @@ function ingest(d){
  }
  update()
 }
-let leaving=false
+let leaving=false,latestSync=0
 window.leaveGather=()=>{leaving=true;chat.fold();return leave()}
 async function request(op,params={}){
- if(leaving||op&&occupied())return false
+ if(leaving||op&&occupied()&&op!=='wc_exit')return false
  if(busy||pending&&!op){if(op)tell('儲存中');else refresh=true;return false}
  if(op)busy=true;else pending=true
  hud()
  try{
   const nearby=document.hidden?[]:actors.filter(v=>v.id<14&&v!==carry).map(v=>({id:v.id,x:+v.x.toFixed(2),y:+v.y.toFixed(2)}))
   const d=await rpc({op,rev,wcActive:wcActive(),nearby,room:zone,px:me.x,py:me.y,dir:me.dir,...params},AbortSignal.timeout(10000))
-  if(d.rev<rev||(!op&&busy))return false
-  offset=d.t-Date.now();cloud=true;ingest(d);await deliver(d)
+  if(d.t<latestSync||d.rev<rev||(!op&&busy))return false
+  latestSync=d.t;offset=d.t-Date.now();cloud=true;ingest(d);await deliver(d)
   if(op)cast('refresh')
   return true
  }catch(err){
@@ -302,7 +311,7 @@ receive(p=>{
  }
  if(p.zone!==zone||!a||a.fallUntil>now()||occupied())return
  if(p.kind==='push'&&p.to===player&&!peace&&!mask()&&dist(a,me)<3)launch(me,a)
- if(p.kind==='gesture'&&p.to===player&&dist(a,me)<3&&['揮手','送禮','乾杯','靜電'].includes(p.action)){
+ if(p.kind==='gesture'&&p.to===player&&dist(a,me)<3&&['揮手','送禮'].includes(p.action)){
   tell(names[p.from]+' · '+p.action);puff(me);say(a,p.action)
  }
  if(p.kind==='npcPush'&&!peace&&!people.find(v=>v.id===p.from)?.peace){
@@ -660,6 +669,19 @@ function shove(){
  if(!a||dist(a,me)>2.25)return hint('先靠近人物，或點人物選「推一下」。')
  pushActor(a)
 }
+const kicks=new Map(),seenFX=new Map()
+function effectsFrom(d){
+ for(const e of d.kicks||[]){
+  const key=e.by
+  if((seenFX.get(key)||0)>=e.at)continue
+  seenFX.set(key,e.at)
+  if(e.slot){
+   if(zone!==ROOM)continue
+   kicks.set(e.slot,{...e,start:performance.now()})
+   sound(100,.12,.18);sound(85,.15,.62)
+  }
+ }
+}
 function withActor(a,fn){
  if(mask())return tell('不能在偽裝中走向同事。')
  if(!actors.includes(a))return tell('目前找不到對方。')
@@ -671,7 +693,7 @@ function profile(i){
  let a=actors.find(v=>v.id===i)
  modal(all[i],i>=14?'辦公室同事':'辦公室 NPC · 自主行動')
  const row=node('div','row')
- function add(s,run){btn(row,s,()=>{close();if(i>=14&&a&&dist(a,me)<3&&['揮手','送禮','乾杯','靜電'].includes(s))cast('gesture',{action:s,to:i,zone});run()})}
+ function add(s,run){btn(row,s,()=>{close();if(i>=14&&a&&dist(a,me)<3&&['揮手','送禮'].includes(s))cast('gesture',{action:s,to:i,zone});run()})}
  if(i>=14){add('公開聊天',()=>chat.open(0));add('私人對談',()=>chat.open(1,i))}
  if(!a){para('目前不能跟隨或自動走向這位同事。');return}
  if(i<14){
@@ -681,15 +703,13 @@ function profile(i){
  add('走向對方',()=>withActor(a,()=>say(me,'嗨！')))
  add('揮手',()=>{me.mode='wave';me.wave=t+2;say(a,'哈囉！');})
  add('送禮',()=>withActor(a,()=>{if(i<14)bond(a,'gift');puff(a,25,'#ff919d');say(a,'謝謝你的珍奶！');chat.log(names[player]+' 送了 '+all[i]+' 珍奶。')}))
- add('乾杯',()=>withActor(a,()=>{say(a,'乾杯！');say(me,'今天準時下班！');chime()}))
- add('靜電',()=>withActor(a,()=>{puff(a,28,Y);say(a,'滋滋滋！');sound(110);shake=3}))
  add(follow===a?'取消跟隨':'跟隨',()=>{if(mask())return tell('偽裝期間無法跟隨。');let on=follow!==a;stop();if(on){follow=a;hint('自動跟隨中，點地板停止。')}})
  add('推一下',()=>withActor(a,()=>{if(peace)return tell('和平模式中');pushActor(a)}))
  if(i<14)add('扛起來',()=>withActor(a,()=>{if(a.departure||a.counter)return tell('現在扛不起來！');if(peace)return tell('和平模式中');carry=a;hint('再按「推一下」把人拋出！',7)}))
  if(i===11)add('摸摸橘貓',()=>withActor(a,()=>{bond(a,'pet');say(a,'喵～ ♥');puff(a,22,'#fd7a9c');a.wait=t+3}))
 }
 function social(){
- modal('附近互動','點同事可揮手、送禮、乾杯、跟隨或打鬧。')
+ modal('附近互動','點同事可揮手、送禮、跟隨或打鬧。')
  btn($('body'),'前往廁所與洗手間',()=>travel(ROOM))
  let g=node('div','row')
  actors.filter(a=>a.id<14).forEach(a=>btn(g,all[a.id],()=>profile(a.id)))
@@ -797,9 +817,11 @@ function draw(){
  if(age>=1&&beat<.72)ctx.translate(rx(Math.sin(beat*30)*1.6),0)
  if(age>=3&&beat<1.2)tag(age>12?'哈啾！':age>=6?'Zzz':'💧',sx(a.x),sy(a.y)-36*scale,Y)
  if(a.kind==='fixture'){
-  const id=occupants[a.slot]
-  fixture(ctx,a,(stalls[a.slot]||0)-now(),id,look(id))
-  if(id&&stalls[a.slot]>now())tag(all[id]||'使用中',sx(a.x),sy(a.y)-(a.slot<=4?140:70)*scale,M,K,overview?10:12)
+  const mine=resting()&&wc.slot===a.slot
+  const id=mine?player:occupants[a.slot],remaining=mine?Infinity:(stalls[a.slot]||0)-now()
+  const kick=kicks.get(a.slot),age=kick&&kick.owner===id?(performance.now()-kick.start)/1000:Infinity
+  fixture(ctx,a,remaining,id,look(id),age)
+  if(id&&remaining>0)tag(all[id]||'使用中',sx(a.x),sy(a.y)-(a.slot<=4?140:70)*scale,M,K,overview?10:12)
  }
  else if(a.kind==='tester'){
   machine(a,now()/1000)
@@ -812,7 +834,7 @@ function draw(){
  if(a===mask()){tag('你',sx(a.x),sy(a.y)-44*scale,M);speech(me,46)}
  }else{
  if(burst&&!burst.replay&&burst.id===a.id){ctx.restore();continue}
- if(a===me&&wc.slot>0&&wc.until>now()){ctx.restore();continue}
+ if(a===me&&wc.slot>0&&occupied()){ctx.restore();continue}
  const fallEnd=a===me?(wc.slot<0?wc.until:0):a.fallUntil
  if(fallEnd>now()){
   accident(ctx,8-(fallEnd-now())/1000,a.id,look(a.id))
@@ -830,6 +852,12 @@ function draw(){
  if(a===me&&!overview&&!crown){r(-3,-38,7,1,M);r(-2,-37,5,1,M);r(-1,-36,3,1,M)}
  }
  ctx.restore()
+ }
+ if(zone===ROOM)for(const [slot,e] of kicks){
+  const age=(performance.now()-e.start)/1000,o=places[slot-1]
+  if(age>2.2||occupants[slot]!==e.owner){kicks.delete(slot);continue}
+  drawKick(ctx,e,o,age)
+  tag('趕快出來！',sx(o.x),sy(o.y)-26*scale,K,'#ffdc89',15)
  }
  for(let p of fx){let d=t-p.at;r(16+p.x*32+p.dx*d,13+p.y*32+p.dy*d+99*d*d,3,3,p.col)}
  if(chest){
@@ -850,7 +878,7 @@ function draw(){
 function rx(x){return Math.round(x)}
 function tick(dt){
  syncPatrol()
- if((wc.until&&wc.until<=now())){
+ if(!resting()&&wc.until&&wc.until<=now()){
   const done=wc.slot>0,washed=wc.slot>6
   wc.slot=0;wc.until=0
   tell(washed?'洗手完成！':done?'沖水完成！':'清理完畢，重新出發！')
@@ -899,11 +927,12 @@ $('close').onclick=close;$('shade').onclick=e=>{if(e.target===$('shade'))close()
 $('profile').onclick=wardrobe;$('help').onclick=showHelp;$('map').onclick=$('where').onclick=mapDialog;$('records').onclick=records;$('up').onclick=()=>lens(1.2);$('down').onclick=()=>lens(1/1.2);$('center').onclick=()=>{overview=!overview;zoom=1}
 $('sound').onclick=()=>{if(audio){audio.close();audio=null}else{try{audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();chime()}catch{tell('瀏覽器未提供音效')}}$('sound').innerHTML=icon(audio?'audio':'mute')}
 document.addEventListener('click',e=>{
- if(occupied()&&e.target.closest?.('#hud,#scene')&&!e.target.closest('#chatBtn')){e.preventDefault();e.stopPropagation()}
+ if(occupied()&&e.target.closest?.('#hud,#scene')&&!e.target.closest('#chatBtn,#wcBtn')){e.preventDefault();e.stopPropagation()}
 },true)
 const actions=[hide,nearest,shove,ride,social]
 actions.forEach((fn,i)=>$('act'+i).onclick=()=>{if(world&&!busy)fn()})
 addEventListener('keydown',e=>{
+ if(resting()&&e.key==='Escape'&&!e.repeat&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&$('shade').hidden){exitWC();return}
  if(occupied()||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
  const k=e.key.toLowerCase()
  if(k==='escape'){if(!$('shade').hidden)close();else chat.fold();return}
@@ -913,7 +942,7 @@ addEventListener('keydown',e=>{
  let i='qefrz'.indexOf(k);if(i>=0)actions[i]()
  if(k==='enter'&&e.target.tagName==='BUTTON')return
  if(k==='m'||k==='enter'||k==='1'){e.preventDefault();chat.open(k==='m'?2:0)}
- if(['2','3','4','5','6'].includes(k)){let a=actors.filter(a=>a.id>=14).sort((a,b)=>dist(a,me)-dist(b,me))[0];if(a){profile(a.id);[...$('body').querySelectorAll('button')].find(b=>b.textContent===(['送禮','揮手','靜電','乾杯','跟隨'][+k-2]))?.click()}}
+ if(['2','3','6'].includes(k)){let a=actors.filter(a=>a.id>=14).sort((a,b)=>dist(a,me)-dist(b,me))[0];if(a){profile(a.id);[...$('body').querySelectorAll('button')].find(b=>b.textContent===(({2:'送禮',3:'揮手',6:'跟隨'})[k]))?.click()}}
 })
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());addEventListener('resize',size)
 size();$('hud').style.visibility='hidden';hint('正在載入…');tag('PP00 GATHER　·　正在開啟辦公室',width/2,height/2,M)
@@ -922,7 +951,7 @@ async function init(){
  const needsSave=chosen!==undefined&&Number(chosen)!==look(player)
  const saved=!needsSave||await request('style',{look:Number(chosen)})
  $('hud').style.visibility='';crown=localStorage.getItem('pp.crown.'+player)==='y'
- enter(mask()?.room||0,mask());hint(mask()?'點「解除偽裝」可恢復人形。':'點地板移動，點物品調查，按 Q 偽裝。',10)
+ if(resting()){const o=places[wc.slot-1];enter(ROOM,{x:o.x,y:o.y+1})}else enter(mask()?.room||0,mask());hint(mask()?'點「解除偽裝」可恢復人形。':'點地板移動，點物品調查，按 Q 偽裝。',10)
  if(!saved)hint('造型未儲存，請點左上頭像重新套用。',12)
  else if(mask()&&chosen!==undefined)hint('造型已保留，解除偽裝後就會顯示。',10)
  let last=world.events.find(e=>e.id===player)

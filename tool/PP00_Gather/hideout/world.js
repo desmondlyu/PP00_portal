@@ -1,4 +1,4 @@
-import {ROOM,places} from './restroom.js?v=57'
+import {ROOM,places} from './restroom.js?v=58'
 export const names=[]
 export const kinds={plant:'龜背芋',chair:'辦公椅',bin:'垃圾桶',box:'紙箱',water:'飲水機',printer:'印表機',wafer:'晶圓盒',cone:'交通錐',pc:'復古電腦',coffee:'咖啡機',catbed:'貓窩',locker:'文件櫃'}
 export const areas=['PP00 辦公室','茶水間','會議室','主管辦公室','休閒遊戲室','地下實驗室','頂樓花園','地下停車場','秘密通道','隱藏寶物房','廁所與洗手間']
