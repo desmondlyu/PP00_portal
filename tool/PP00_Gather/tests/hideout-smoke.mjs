@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 const no=()=>{},elements=new Map(),frames=[]
 const ctx=new Proxy({measureText:()=>({width:20}),createLinearGradient:()=>({addColorStop:no})},{get:(obj,k)=>obj[k]??no})
-function el(){return {hidden:true,classList:{contains:()=>false,add:no,remove:no,toggle:no},style:{},children:[],getContext:()=>ctx,append(v){v.parent=this;this.children.push(v)},replaceChildren(){this.children=[]},focus:no,setAttribute:no,addEventListener:no,querySelectorAll:()=>[],contains:()=>true}}
+function el(){return {hidden:true,remove:no,classList:{contains:()=>false,add:no,remove:no,toggle:no},style:{},children:[],getContext:()=>ctx,append(v){v.parent=this;this.children.push(v)},replaceChildren(){this.children=[]},focus:no,setAttribute:no,addEventListener:no,querySelectorAll:()=>[],contains:()=>true}}
 const $=id=>{if(!elements.has(id)){let v=el();v.children=[el(),el(),el()];v.firstChild=v.children[0];elements.set(id,v)}return elements.get(id)}
 const d={t:Date.now(),rev:0,self:14,fees:[],xp:0,props:[{room:0,x:14,y:7,key:'sample',kind:'plant',at:Date.now()}],people:[14,15,16].map(i=>({id:i,name:'Test'+i,look:i,online:true,pose:i===16?null:{x:i-2,y:7,room:0}})),events:[]}
 Object.assign(globalThis,{sessionStorage:{getItem:no},addEventListener:no,window:{},location:{hash:''},devicePixelRatio:1,innerWidth:390,innerHeight:844,Image:class{},setInterval:no,requestAnimationFrame:fn=>frames.push(fn),GATHER_CONFIG:{},localStorage:{getItem:no,setItem:no},document:{getElementById:$,createElement:el,body:el(),addEventListener:no,querySelector:no,createTextNode:el},fetch:async(_,opt)=>{

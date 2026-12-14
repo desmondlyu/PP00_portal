@@ -1,12 +1,13 @@
+import {events,schedule,climate,ambience} from './life.js?v=52'
 import {patrol,gateFor,counterChance} from './patrol.js?v=51'
-import {market} from './market.js?v=51'
-import {rpc,deliver,leave,receive,cast,connected,online} from './link.js?v=49'
+import {market} from './market.js?v=52'
+import {rpc,interactNPC,deliver,leave,receive,cast,connected,online} from './link.js?v=52'
 import {styles,clothes} from './characters.js'
 import {stage} from './art.js'
 import {areas,rooms,names,kinds,hints} from './world.js'
 import {pen,human,item,buildRoom,r,shadow} from './art.js'
 import {content,icon} from './ui.js'
-import {setupChat} from './talk.js?v=49'
+import {setupChat} from './talk.js?v=52'
 const $=id=>document.getElementById(id)
 const chosen=$('entry')?.dataset?.look
 $('office').innerHTML=content
@@ -71,7 +72,109 @@ function update(){
 const boardButton=node('button','','',$('hud'))
 boardButton.id='market'
 const board=market({button:boardButton,modal,para,btn,now})
+let practice=null,liveEvent=null,mood=0,chest=false,affinity={},story,stats
+const score=id=>affinity[id]?.score||0
+const activity=node('button','','',$('hud'))
+activity.id='activity'
+activity.onclick=showActivity
+function tripFor(id,ms){
+ const trip=patrol(id,ms)
+ const event=practice?.event||schedule(ms).event
+ if(event?.id===id)return {...trip,room:0,leg:-id,left:999999,from:-1}
+ return trip
+}
+function refreshLife(){
+ const stamp=now(),slot=schedule(stamp)
+ if(practice&&practice.until<=stamp)practice=null
+ const current=practice?.event||slot.event
+ if(liveEvent!==current){
+  liveEvent=current;nextPatrol=0
+  if(current&&world)hint(current.title+' · '+current.help,5)
+ }
+ const state=climate(board.data,stamp)
+ mood=zone===0?state.mood:0
+ chest=zone===0&&state.chest&&!localStorage.getItem('pp.gold.'+player+'.'+board.data.date)
+ activity.textContent=(practice?'試玩 · ':'')+(current?.title||'辦公室動態')+' · '+Math.ceil((practice?practice.until-stamp:slot.left)/1000)+' 秒'+(chest?' · 黃金寶箱':'')
+}
+function showActivity(){
+ modal('辦公室動態',liveEvent?liveEvent.title+' · '+liveEvent.help:'每五分鐘隨機發生一次事件，持續 100 秒。')
+ if(zone!==0)btn($('body'),'前往 PP00 辦公室',()=>travel(0))
+ para('台股 '+(mood>0?'大漲，辦公室灑彩帶！':mood<0?'大跌，處長更容易反擊。':'漲跌超過 2% 時會改變辦公室氣氛。'))
+ if(chest)btn($('body'),'打開收盤新高寶箱',openGold,'primary')
+ btn($('body'),'我的躲藏紀錄',report)
+ para('試玩 45 秒，只有自己看得到。試玩期間不會新增 NPC 目擊紀錄。')
+ const row=node('div','row')
+ for(const event of events)btn(row,event.title,()=>{
+  if(mask()&&zone!==0)return tell('請先解除偽裝，再到辦公室試玩。')
+  practice={event,until:now()+45000};close();refreshLife()
+  if(zone!==0)enter(0)
+  syncPatrol();hint(event.help,6)
+ })
+ if(practice)btn($('body'),'結束試玩',()=>{practice=null;close();refreshLife();nextPatrol=0})
+}
+function openGold(){
+ if(!chest)return
+ localStorage.setItem('pp.gold.'+player+'.'+board.data.date,'1')
+ localStorage.setItem('pp.crown.'+player,'y');crown=true;boost=t+90;chest=false
+ close();update();puff(me,60,Y);chime();tell('收盤新高！獲得黃金皇冠與 90 秒加速。')
+}
+function report(){
+ modal('我的躲藏紀錄','每次同步統計兩格內經過的不同玩家，以及附近調查失敗的次數。')
+ function summary(m,data){
+  node('b','',areas[m.room]+' · '+kinds[m.kind]+' · '+time((m.found||now())-m.at))
+  para((data.visitors||0)+' 位同事經過，附近誤查 '+(data.misses||0)+' 次。')
+ }
+ if(mask()){summary(mask(),stats||{});para('有 '+(stats?.witnesses||0)+' 位 NPC 看過你。')}
+ if(story){
+  para('上次被識破');summary(story,story)
+  para((names[story.by]||'同事')+' 發現了你。'+(story.tip?'對方在前十分鐘內問過'+all[story.tip]+'。':''))
+ }
+ if(!story&&!mask())para('目前沒有紀錄。試著偽裝成物品再離線吧！')
+}
+async function bond(a,action){
+ try{
+  const result=await interactNPC('bond',a.id,action)
+  affinity[a.id]={score:result.score}
+  tell(all[a.id]+' 好感度 '+(result.score>0?'+':'')+result.score)
+ }catch(e){tell(e.message)}
+}
+async function ask(a){
+ try{
+  const clue=await interactNPC('tip',a.id)
+  const line=clue.room==null?'我沒看到可疑的東西。':areas[clue.room]+'的'+(clue.kind?kinds[clue.kind]:'東西')+'好像有點奇怪！'
+  say(a,line,5);chat.log(all[a.id]+'：'+line);tell(line)
+ }catch(e){tell(e.message)}
+}
+function lifeTick(a,dt){
+ const special=a.id===liveEvent?.id&&zone===0
+ if(a.interacting>t)return false
+ const friend=score(a.id)>=2
+ let target,speed=2
+ if(special&&a.id===7){
+  target=active().sort((x,y)=>dist(a,x)-dist(a,y))[0]||room.objs.find(o=>o.kind==='plant')
+  if(target&&dist(a,target)<1.9){say(a,'這裡得仔細檢查。',1);a.walk=false;return true}
+ }else if(!mask()&&a.id===11&&friend&&dist(a,me)<9){
+  target=me
+  if(dist(a,me)<1.7){a.walk=false;return true}
+ }else if(!mask()&&!peace&&!me.physics&&!(a.rest>t)&&(
+  special&&(a.id===13||a.id===12||a.id===5&&!seat&&!['sleep','box'].includes(me.mode))||
+  a.id===8&&score(8)<=-3&&dist(a,me)<6)){
+  target=me;speed=a.id===13?3.1:2.45
+  if(dist(a,me)<1.6){
+   a.rest=t+10;a.path=[];a.walk=false
+   if(a.id===5){say(a,'來開會！',2);stop();travel(2);tell('被處長叫去開會了！')}
+   else if(a.id===12){say(a,'嚇！',2);shake=8;puff(me,22,V);sound(122)}
+   else{say(a,a.id===8?'我還記得你！':'全體列隊！',2);stop();launch(me,a,5);shake=4}
+   return true
+  }
+ }
+ if(!target)return false
+ if(!(a.nextRoute>t)){a.path=route(a,target,target!==me)||[];a.nextRoute=t+.4}
+ a.walk=walk(a,dt,speed);return true
+}
+
 function hud(){
+ if(world)refreshLife()
  board.update(!!world&&zone===0)
  const m=mask(),ms=misses()
  $('charge').textContent=5-ms.length
@@ -93,6 +196,7 @@ function syncActors(){
 }
 function ingest(d){
  const prior=mask(),first=!world
+ affinity=d.affinity||{};story=d.story;stats=d.stats
  player=me.id=d.self
  const next={m:[],xp:[],miss:[],looks:[],events:d.events}
  next.xp[player]=d.xp;next.miss[player]=d.fees
@@ -125,7 +229,8 @@ async function request(op,params={}){
  if(op)busy=true;else pending=true
  hud()
  try{
-  const d=await rpc({op,rev,room:zone,px:me.x,py:me.y,dir:me.dir,...params},AbortSignal.timeout(10000))
+  const nearby=practice||document.hidden?[]:actors.filter(v=>v.id<14&&v!==carry).map(v=>({id:v.id,x:+v.x.toFixed(2),y:+v.y.toFixed(2)}))
+  const d=await rpc({op,rev,nearby,room:zone,px:me.x,py:me.y,dir:me.dir,...params},AbortSignal.timeout(10000))
   if(d.rev<rev||(!op&&busy))return false
   offset=d.t-Date.now();cloud=true;ingest(d);await deliver(d)
   if(op)cast('refresh')
@@ -175,7 +280,7 @@ receive(p=>{
   Object.assign(v,{x:b.x,y:b.y,dir:b.dir===-1?-1:1,walk:!!b.walk,last:t})
  }
  apply(a,p)
- if(p.from===lead&&Array.isArray(p.npcs))for(const b of p.npcs.slice(0,9))if(b?.id<14){
+ if(!practice&&p.from===lead&&Array.isArray(p.npcs))for(const b of p.npcs.slice(0,9))if(b?.id<14){
   const v=actors.find(o=>o.id===b.id);if(v?.physics||v?.counter||v===carry)continue;apply(v,b)
   if(v&&typeof b.line==='string'&&b.line)say(v,b.line.slice(0,60),.6)
  }
@@ -183,7 +288,7 @@ receive(p=>{
 const pose=a=>({id:a.id,x:a.x,y:a.y,dir:a.dir,walk:!!a.walk})
 setInterval(()=>{
  if(!connected()||document.hidden||!world||mask()||busy)return
- const npcs=lead===player?actors.filter(a=>a.id<14).map(a=>({...pose(a),line:a.end>Date.now()?a.text:''})):undefined
+ const npcs=lead===player&&!practice?actors.filter(a=>a.id<14).map(a=>({...pose(a),line:a.end>Date.now()?a.text:''})):undefined
  cast('pose',{...pose(me),zone,npcs})
 },200)
 function actor(id,p){return {id,...p,dir:1,wait:t+Math.random()*4,path:[],speed:id===11?2.3:1.1+Math.random()*.65,home:p}}
@@ -197,7 +302,7 @@ function syncPatrol(fresh=false){
  if(!fresh&&ms<nextPatrol)return
  nextPatrol=ms+250
  for(let id=5;id<=13;id++){
-  const trip=patrol(id,ms)
+  const trip=tripFor(id,ms)
   let a=actors.find(v=>v.id===id)
   if(a&&(trip.room!==zone||trip.leg!==a.leg)){
    if(a===carry)carry=null
@@ -236,7 +341,7 @@ function mapDialog(){
  areas.forEach((a,i)=>{let b=btn(g,(i===zone?'● ':'')+a,()=>travel(i),i===zone?'on':'');if(i===9&&!unlock){b.disabled=true;b.textContent='？ 寶物房'}})
  const stamp=now()
  for(let i=0;i<areas.length;i++){
-  const visitors=npc.filter((_,j)=>patrol(j+5,stamp).room===i)
+  const visitors=npc.filter((_,j)=>tripFor(j+5,stamp).room===i)
   if(visitors.length&&(i!==9||unlock))node('small','',visitors.join('、'),g.children[i])
  }
  para('小提示：主管辦公室有一本會發光的書，通道盡頭有扇門。')
@@ -318,11 +423,13 @@ function eventCard(e,inbox=false){
  para(areas[e.room]+' · '+kinds[e.kind]+' · 躲藏 '+time(e.found-e.at))
  para(names[e.by]+' ＋150 XP　'+names[e.id]+' ＋'+e.bonus+' XP')
  let row=node('div','row')
+ if(e.id===player)btn(row,'查看躲藏紀錄',report)
  btn(row,'重播動畫',()=>{close();burst={...e,atTime:performance.now(),replay:true};chime()})
  btn(row,'繼續探索',close,'primary')
 }
 function records(){
  modal('識破紀錄','偵探每次成功可得 150 XP，躲藏者依時間獲得 30～530 XP。')
+ btn($('body'),'我的躲藏紀錄',report)
  if(!world.events.length)para('還沒有人被識破。先從辦公區中間的地毯找起。')
  world.events.forEach(e=>{let row=node('div','logrow');node('div','',names[e.by]+' 識破 '+names[e.id]+' · '+kinds[e.kind],row);node('small','',new Date(e.found).toLocaleString('zh-TW')+' · '+time(e.found-e.at)+'　',row);btn(row,'重播',()=>eventCard(e),'slim')})
 }
@@ -472,7 +579,8 @@ function pushActor(a){
  if(a.counter)return hint('快閃開！')
  launch(a,me);shake=3;say(a,pick(['哎唷！','我的咖啡！','誰推我？']),2)
  if(a.id>=14)return
- const retaliate=!a.departure&&!(a.cooldown>t)&&Math.random()<counterChance(a.id)
+ bond(a,'push')
+ const retaliate=!a.departure&&!(a.cooldown>t)&&Math.random()<cap(counterChance(a.id)-score(a.id)*.06+(a.id===5&&mood<0 ? .25 : 0),.05,.95)
  if(retaliate)startCounter(a,player)
  cast('npcPush',{npc:a.id,zone,retaliate})
 }
@@ -506,7 +614,7 @@ function shove(){
 function withActor(a,fn){
  if(mask())return tell('不能在偽裝中走向同事。')
  if(!actors.includes(a))return tell('目前找不到對方。')
- a.wait=t+12;a.path=[]
+ a.wait=t+12;a.interacting=t+5;a.path=[]
  if(dist(a,me)<1.9)fn();else go(a,()=>{if(actors.includes(a)&&dist(a,me)<2.35)fn();else tell('對方已經走開了。')},true)
 }
 function profile(i){
@@ -517,19 +625,25 @@ function profile(i){
  function add(s,run){btn(row,s,()=>{close();if(i>=14&&a&&dist(a,me)<3&&['揮手','送禮','乾杯','靜電'].includes(s))cast('gesture',{action:s,to:i,zone});run()})}
  if(i>=14){add('公開聊天',()=>chat.open(0));add('私人對談',()=>chat.open(1,i))}
  if(!a){para('目前不能跟隨或自動走向這位同事。');return}
+ if(i<14){
+  para('好感度 '+score(i)+' / 5　達到 2 點能問出可疑物品的種類。')
+  add('詢問線索',()=>withActor(a,()=>ask(a)))
+ }
  add('走向對方',()=>withActor(a,()=>say(me,'嗨！')))
  add('揮手',()=>{me.mode='wave';me.wave=t+2;say(a,'哈囉！');})
- add('送禮',()=>withActor(a,()=>{puff(a,25,'#ff919d');say(a,'謝謝你的珍奶！');chat.log(names[player]+' 送了 '+all[i]+' 珍奶。')}))
+ add('送禮',()=>withActor(a,()=>{if(i<14)bond(a,'gift');puff(a,25,'#ff919d');say(a,'謝謝你的珍奶！');chat.log(names[player]+' 送了 '+all[i]+' 珍奶。')}))
  add('乾杯',()=>withActor(a,()=>{say(a,'乾杯！');say(me,'今天準時下班！');chime()}))
  add('靜電',()=>withActor(a,()=>{puff(a,28,Y);say(a,'滋滋滋！');sound(110);shake=3}))
  add(follow===a?'取消跟隨':'跟隨',()=>{if(mask())return tell('偽裝期間無法跟隨。');let on=follow!==a;stop();if(on){follow=a;hint('自動跟隨中，點地板停止。')}})
  add('推一下',()=>withActor(a,()=>{if(peace)return tell('和平模式中');pushActor(a)}))
  if(i<14)add('扛起來',()=>withActor(a,()=>{if(a.departure||a.counter)return tell('現在扛不起來！');if(peace)return tell('和平模式中');carry=a;hint('再按「推一下」把人拋出！',7)}))
- if(i===11)add('摸摸橘貓',()=>withActor(a,()=>{say(a,'喵～ ♥');puff(a,22,'#fd7a9c');a.wait=t+3}))
+ if(i===11)add('摸摸橘貓',()=>withActor(a,()=>{bond(a,'pet');say(a,'喵～ ♥');puff(a,22,'#fd7a9c');a.wait=t+3}))
 }
 function social(){
  modal('附近互動','點同事可揮手、送禮、乾杯、跟隨或打鬧。')
+ btn($('body'),'辦公室動態與試玩',showActivity)
  let g=node('div','row')
+ actors.filter(a=>a.id<14).forEach(a=>btn(g,all[a.id],()=>profile(a.id)))
  names.forEach((n,i)=>{if(i!==player&&online(i))btn(g,n,()=>profile(i))})
  let l=node('div','row')
  btn(l,'原地睡覺',()=>{close();if(!mask()){stop();me.mode='sleep';say(me,'Zzz…')}})
@@ -551,7 +665,8 @@ function npcTick(a,dt){
  if(carry===a){a.x=me.x;a.y=me.y;return}
  if(physics(a,dt))return
  if(a.counter)return counterTick(a,dt)
- if(!mask()&&connected()&&lead!==player&&t-a.last<1)return
+ if(!a.departure&&lifeTick(a,dt))return
+ if(!practice&&!mask()&&connected()&&lead!==player&&t-a.last<1)return
  if(a.departure){
   if(!a.path.length&&!(a.retry>t)){a.path=route(a,a.departure,true)||[];a.retry=t+1}
   a.walk=walk(a,dt,3);return
@@ -571,6 +686,7 @@ function npcTick(a,dt){
  if(a.id===12){line='這台機器有點冷…';puff(a,15,V);target=space([6,4]);a.possess=t+2.4}
  if(a.id===10)line='下一批晶圓準備好了。'
 
+ if(mood)line=mood>0?'今天大漲，請客啦！':'嗚嗚，我的股票…'
  if(line&&wallTime<t){wallTime=t+3.8;say(a,line,3);if(a.id>=5)chat.log(all[a.id]+'：'+line)}
  a.path=route(a,target,true)||[]
 }
@@ -645,11 +761,17 @@ function draw(){
  else{if(a.mode==='sleep')ctx.rotate(1.1);human(a.id,t,a.walk,a.dir,a===me&&crown,a.mode,look(a.id))}
  let off=a===carry?74:a===me&&seat?50:a.id===11?22:a.id>=14?45:40
  if(!overview||a===me){tag(all[a.id],sx(a.x),sy(a.y)-off*scale-(a.z||0)*scale,a===me?M:a.id<14?Y:W,a===me?'#143e43f5':'#201e39da',width<560?11:13);speech(a,off)}
+ if(a.id<14&&mood<0){for(let sign of [-1,1])r(sign*6,-22+(t*24)%15,2,5,'#89deff')}
  if(a===me&&!overview&&!crown){r(-3,-38,7,1,M);r(-2,-37,5,1,M);r(-1,-36,3,1,M)}
  }
  ctx.restore()
  }
  for(let p of fx){let d=t-p.at;r(16+p.x*32+p.dx*d,13+p.y*32+p.dy*d+99*d*d,3,3,p.col)}
+ if(chest){
+  ctx.save();ctx.translate(400,193+3*Math.sin(4*t));item('chest');ctx.restore()
+  tag('新高寶箱',sx(12),sy(5)-22*scale,Y)
+ }
+ if(liveEvent?.id===12||mood>0)ambience(ctx,{event:liveEvent?.id,mood,width,height,x:sx(me.x),y:sy(me.y),t})
  if(burst){
  let u=(performance.now()-burst.atTime)/1000
  if(u<1.7){
@@ -677,6 +799,7 @@ function loop(ms){
 function click(e){
  if(!world||busy||burst)return
  let x=(e.clientX-ox)/scale,y=(e.clientY-oy)/scale,gx=Math.floor(x/32),gy=Math.floor(y/32)
+ if(chest&&Math.abs(x-400)<18&&y>=153&&y<=203)return openGold()
  if(board.click(x,y))return
  if(!inside(gx,gy)&&gy<-2)return
  if(mask()){if(gx===me.x&&gy===me.y)hide();else sneak(gx,gy);return}
@@ -721,6 +844,8 @@ async function init(){
  let last=world.events.find(e=>e.id===player)
  if(!mask()&&last&&localStorage.getItem('seen'+player)!==String(last.found)){localStorage.setItem('seen'+player,String(last.found));eventCard(last,true)}
  chat.log('已進入 PP00 躲貓貓辦公室。')
+ if(story&&story.found!==last?.found&&localStorage.getItem('seen'+player)!==String(story.found)){localStorage.setItem('seen'+player,String(story.found));report()}
+ if(mask()&&$('shade').hidden)report()
  if(location.hash==='#style'&&$('shade').hidden)wardrobe()
  addEventListener('hashchange',()=>{if(location.hash==='#style')wardrobe()})
  requestAnimationFrame(loop);setInterval(()=>{if(!document.hidden)hud()},1000)

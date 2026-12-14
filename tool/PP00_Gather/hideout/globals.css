@@ -127,3 +127,5 @@ button.swapInstead{display:flex;margin:auto;border:0;background:transparent;colo
 @media(max-height:520px){#market{top:86px;font-size:10px;padding:5px}}
 .locations button{flex-direction:column;gap:4px}.locations small{font-size:11px;color:#a9f5e3;font-weight:500}
 #hud>#market{z-index:0}#hud>#toasts{z-index:1;pointer-events:none}
+#activity{top:145px;left:0;background:#2a2145ef;color:#ffe299;font-size:12px;padding:7px 10px;box-shadow:0 3px 0 #16132b}
+@media(max-width:680px),(max-height:520px){#activity{top:124px;font-size:11px;padding:5px 7px}}

@@ -60,6 +60,7 @@ async function post(a,signal){
  return d
 }
 export const leave=()=>post({op:'leave'},AbortSignal.timeout(2500)).catch(()=>{})
+export const interactNPC=(op,npc,action)=>post({op,npc,action,px:0,py:0,room:0},AbortSignal.timeout(8000))
 export async function rpc(a,signal){
  const d=await post({...a,after:cursor,background:document.hidden},signal)
  self=d.self;peers=[];publicKey=d.chatKey

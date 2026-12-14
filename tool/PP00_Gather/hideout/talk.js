@@ -1,4 +1,4 @@
-import {send,online} from './link.js?v=49'
+import {send,online} from './link.js?v=52'
 export function setupChat({$,node,btn,names,tell,say,sound,me,profile,here,hidden,touch}){
  const ui=$('chat'),input=$('input'),hint=$('hint'),form=$('form'),dest=$('to'),pick=$('suggest'),log=$('log'),tabs=[...$('modes').children],only=$('only'),float=$('float'),pureBtn=$('pure'),notice=$('notice'),handle=$('drag')
  let items=[],mode=0,target=-1,last=-9999,unread=0,gen=0,list=[],idx=0,privateTimer,pip=null,notify=false,drag

@@ -3,7 +3,7 @@ export function quote(d){
  if(!d?.hasData||![d.value,d.change,d.percent].every(Number.isFinite)||!d.date)throw Error('行情尚未更新')
  const up=d.change>0,down=d.change<0
  const arrow=up?'▲':down?'▼':'—'
- return {value:number(d.value),change:arrow+' '+number(Math.abs(d.change))+' ('+(up?'+':'')+number(d.percent)+'%)',
+ return {date:d.date,percent:d.percent,record:d.recordClose?.date===d.date&&d.recordClose?.newHigh===true,value:number(d.value),change:arrow+' '+number(Math.abs(d.change))+' ('+(up?'+':'')+number(d.percent)+'%)',
   stamp:d.date+' '+(d.time||'').slice(0,5),color:up?'#ff989e':down?'#64f0af':'#f2e6c6',
   detail:'開盤 '+number(d.open)+'　昨收 '+number(d.yesterdayClose)+'\n最高 '+number(d.high)+'　最低 '+number(d.low),
   status:d.statusText||'臺灣證券交易所'}
@@ -38,6 +38,7 @@ export function market({button,modal,para,btn,now}){
  button.onclick=show
  render()
  return {
+  get data(){return current},
   update(visible){
    active=visible;button.hidden=!active
    if(active&&!document.hidden&&now()-checked>=(failed?60000:300000))refresh()

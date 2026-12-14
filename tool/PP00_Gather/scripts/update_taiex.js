@@ -8,6 +8,7 @@
  * 3. 轉換為格式化 JSON 存入 static/data/taiex.json，供前端同源 (Same-Origin) 零 CORS 讀取。
  */
 
+import { recordClose } from './record_close.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -266,6 +267,7 @@ async function updateTaiex() {
     }
   }
 
+  payload.recordClose = recordClose(readExistingPayload(), payload);
   const targetDir = path.dirname(TARGET_FILE);
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
