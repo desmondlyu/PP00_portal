@@ -122,10 +122,7 @@ button.swapInstead{display:flex;margin:auto;border:0;background:transparent;colo
   }
 }
 
-#market{top:106px;left:0;max-width:100%;padding:7px 10px;background:#141c35ed;border:1px solid #726594;border-radius:9px;box-shadow:0 3px 0 #191732;font:700 12px/1.2 monospace;font-variant-numeric:tabular-nums}
-@media(max-width:680px){#market{top:92px;font-size:11px;padding:6px}}
-@media(max-height:520px){#market{top:86px;font-size:10px;padding:5px}}
 .locations button{flex-direction:column;gap:4px}.locations small{font-size:11px;color:#a9f5e3;font-weight:500}
-#hud>#market{z-index:0}#hud>#toasts{z-index:1;pointer-events:none}
-#activity{top:145px;left:0;background:#2a2145ef;color:#ffe299;font-size:12px;padding:7px 10px;box-shadow:0 3px 0 #16132b}
-@media(max-width:680px),(max-height:520px){#activity{top:124px;font-size:11px;padding:5px 7px}}
+#hud>#toasts{z-index:1;pointer-events:none}
+#activity{top:106px;left:0;background:#2a2145ef;color:#ffe299;font-size:12px;padding:7px 10px;box-shadow:0 3px 0 #16132b}
+@media(max-width:680px),(max-height:520px){#activity{top:92px;font-size:11px;padding:5px 7px}}

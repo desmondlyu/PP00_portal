@@ -1,6 +1,6 @@
 import {events,schedule,climate,ambience} from './life.js?v=52'
 import {patrol,gateFor,counterChance} from './patrol.js?v=51'
-import {market} from './market.js?v=52'
+import {market} from './market.js?v=53'
 import {rpc,interactNPC,deliver,leave,receive,cast,connected,online} from './link.js?v=52'
 import {styles,clothes} from './characters.js'
 import {stage} from './art.js'
@@ -69,9 +69,7 @@ function update(){
  $('act0').children[1].textContent=mask()?'解除偽裝':'偽裝';$('act0').classList.toggle('masked',!!mask());$('act3').children[1].textContent=seat?'下椅子':'騎椅子'
  hud()
 }
-const boardButton=node('button','','',$('hud'))
-boardButton.id='market'
-const board=market({button:boardButton,modal,para,btn,now})
+const board=market({modal,para,btn,now})
 let practice=null,liveEvent=null,mood=0,chest=false,affinity={},story,stats
 const score=id=>affinity[id]?.score||0
 const activity=node('button','','',$('hud'))
@@ -292,8 +290,10 @@ setInterval(()=>{
  cast('pose',{...pose(me),zone,npcs})
 },200)
 function actor(id,p){return {id,...p,dir:1,wait:t+Math.random()*4,path:[],speed:id===11?2.3:1.1+Math.random()*.65,home:p}}
-function space([x,y]){
- for(let d=0;d<25;d++)for(let k=-d;k<=d;k++)for(let j of [d,-d])for(let p of [[x+k,y+j],[x+j,y+k]])if(open(...p))return coord(...p)
+// Keep idle NPCs outside the display. Players can still cross the entire rug.
+function inFrontOfTV(x,y){return zone===0&&x>=10&&x<=14&&y>=2&&y<=5}
+function space([x,y],avoidTV=false){
+ for(let d=0;d<25;d++)for(let k=-d;k<=d;k++)for(let j of [d,-d])for(let p of [[x+k,y+j],[x+j,y+k]])if(open(...p)&&(!avoidTV||!inFrontOfTV(...p)))return coord(...p)
  return coord(12,7)
 }
 let nextPatrol=0
@@ -315,9 +315,9 @@ function syncPatrol(fresh=false){
    const gate=gateFor(room,trip.from)
    const arriving=!fresh||trip.left>80000
    const start=arriving?[gate.x,gate.y]:[3+(id*7+trip.leg)%19,2+(id*5+trip.leg)%11]
-   a=actor(id,space(start));a.leg=trip.leg
+   a=actor(id,space(start,true));a.leg=trip.leg
    actors.push(a)
-   if(arriving){a.path=route(a,space([12,7]),true)||[];a.wait=t+1}
+   if(arriving){a.path=route(a,space([12,7]),true,true)||[];a.wait=t+1}
   }
   if(trip.left<=15000&&!a.departure){
    a.departure=gateFor(room,trip.next)
@@ -439,6 +439,7 @@ function showHelp(){
  para('按「偽裝」選物品，讓同事來找你。關閉網頁也會保存。偽裝者可用方向鍵或點相鄰空格偷偷移動。點下方「解除偽裝」或按 Q，再選「確認解除」即可原地現身。本次躲藏不計分。')
  para('猜錯扣 1 次，每 10 分鐘補回 1 次，上限 5 次。藏得越久，越容易冒汗、打瞌睡或打噴嚏。')
  para('地圖會列出 NPC 所在樓層。推 NPC 可能被反推，看到「換我了！」就快閃開。和平模式可避免打鬧。')
+ if(zone===0)btn($('body'),'查看中央電視行情',board.show)
  para('點人物互動。騎椅子可滑行碰撞，開啟和平模式可避免被推。點地圖探索其他樓層。按 Enter 聊天，M 碎念。')
  para('點左上角更換造型。連線中斷時會定期更新場景，公開與私人訊息仍可收發，碎念需即時連線。')
  const row=node('div','row');btn(row,'玩家紀錄',choosePlayer);btn(row,'登出',async()=>{
@@ -515,12 +516,12 @@ async function inspect(o){
 function nearest(){let list=blocks().filter(o=>kinds[o.kind]&&o.id!==player).sort((a,b)=>dist(a,me)-dist(b,me));if(list.length)inspect(list[0]);else tell('這裡沒有可調查的物品。')}
 function stop(){me.path=[];me.after=null;aim=null;follow=null;slideX=slideY=0}
 const dirs=[[0,1],[1,0],[-1,0],[0,-1]]
-function route(a,b,near=false){
+function route(a,b,near=false,avoidTV=false){
  const s=round(a),goal=round(b),q=[s],seen=new Set([s.y*25+s.x]),occupied=new Set(blocks().map(o=>o.y*25+o.x))
  for(let i=0;i<q.length;i++){
  let n=q[i];if(dist(n,goal)<(near?1.5:.2)){
  let path=[];while(n.prev){path.unshift(coord(n.x,n.y));n=n.prev}return path}
- for(let [dx,dy] of dirs){let x=n.x+dx,y=n.y+dy,k=y*25+x;if(!inside(x,y)||seen.has(k)||occupied.has(k))continue;seen.add(k);q.push({x,y,prev:n})}
+ for(let [dx,dy] of dirs){let x=n.x+dx,y=n.y+dy,k=y*25+x;if(!inside(x,y)||seen.has(k)||occupied.has(k)||(avoidTV&&inFrontOfTV(x,y)))continue;seen.add(k);q.push({x,y,prev:n})}
  }return null
 }
 function go(b,fn=null,near=false){
@@ -668,12 +669,12 @@ function npcTick(a,dt){
  if(!a.departure&&lifeTick(a,dt))return
  if(!practice&&!mask()&&connected()&&lead!==player&&t-a.last<1)return
  if(a.departure){
-  if(!a.path.length&&!(a.retry>t)){a.path=route(a,a.departure,true)||[];a.retry=t+1}
+  if(!a.path.length&&!(a.retry>t)){a.path=route(a,a.departure,true,true)||route(a,a.departure,true)||[];a.retry=t+1}
   a.walk=walk(a,dt,3);return
  }
  if(a.path.length){a.walk=walk(a,dt,a.speed);return}
  a.walk=false;if(t<a.wait)return
- let cat=actors.find(n=>n.id===11),boss=actors.find(n=>n.id===6),target=space([2+Math.floor(Math.random()*21),1+Math.floor(Math.random()*13)])
+ let cat=actors.find(n=>n.id===11),boss=actors.find(n=>n.id===6),target=space([2+Math.floor(Math.random()*21),1+Math.floor(Math.random()*13)],true)
  a.wait=t+5+Math.random()*9
  let line=''
  if(a.id===7&&cat&&!cat.departure&&!cat.counter){target=round(cat);line='橘子，剛拖好的地！';a.speed=2.1;cat.path=route(cat,space([Math.random()<.5?3:22,7]))||[];say(cat,'喵！',2)}
@@ -688,7 +689,7 @@ function npcTick(a,dt){
 
  if(mood)line=mood>0?'今天大漲，請客啦！':'嗚嗚，我的股票…'
  if(line&&wallTime<t){wallTime=t+3.8;say(a,line,3);if(a.id>=5)chat.log(all[a.id]+'：'+line)}
- a.path=route(a,target,true)||[]
+ a.path=route(a,target,true,true)||[]
 }
 function control(dt){
  if(!world||!$('shade').hidden||busy||burst)return
@@ -729,16 +730,15 @@ function draw(){
  scale=overview?Math.min((width-16)/832,(height-90)/610):cap(Math.max(width/820,height/595,1.44)*zoom,.58,3.6)
  let cx=cam.x*32+16,cy=cam.y*32+25
  function track(s,v,a,b,lo,hi){let dst=s/2-v*scale;if((b-a)*scale<s-lo-hi||overview)return (s+lo-hi-(b+a)*scale)/2;return cap(dst,s-hi-b*scale,lo-a*scale)}
- const showWall=zone===0&&width>=850&&height>520
- const lift=showWall?Math.min(160,(height/2-150)/scale)*cap((12-cam.y)/5,0,1):0
- ox=rx(track(width,cx,-16,816,8,8));oy=rx(track(height,cy-(overview?0:Math.max(lift,Math.min(75,105/scale))),-110,498,showWall?65:15,75))
+ ox=rx(track(width,cx,-16,816,8,8));oy=rx(track(height,cy-(overview?0:Math.min(75,105/scale)),-110,498,15,75))
  if(shake>0){ox+=Math.sin(t*98)*shake;shake*=.87}
- ctx.setTransform(scale*dpr,0,0,scale*dpr,ox*dpr,oy*dpr);pen(ctx);ctx.drawImage(bg,-16,-110);board.draw(ctx,showWall&&oy-101*scale>=62)
+ ctx.setTransform(scale*dpr,0,0,scale*dpr,ox*dpr,oy*dpr);pen(ctx);ctx.drawImage(bg,-16,-110)
  if(!world)return
  if(aim){let x=aim.x*32+16,y=aim.y*32+24;ctx.strokeStyle=M;ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,10+Math.sin(t*7),5,0,0,7);ctx.stroke();for(let p of me.path||[])r(p.x*32+15,p.y*32+23,2,2,'#e0ffcb')}
  if(zone===8){for(let i=0;i<12;i++){let tx=12*32+i*26,ty=7*32+(i%2?10:20);r(tx,ty,6,3,Math.floor(t*3)%12===i?W:M);r(tx+7,ty,2,3,M)}}
  if(zone===7)for(let y of [4,10])for(let x=90;x<710;x+=36)r(x,y*32+13,23,3,'#fff0ad99')
  if(zone===0){for(let j=0;j<45;j++){let x=(23+j*91+Math.sin(t*.75+j)*6)%800,y=(j*53+t*5)%146;r(x,y,1.6,1.6,'rgba(255,245,185,'+(.28+.22*Math.sin(t*3+j))+')')}}
+ if(zone===0)board.draw(ctx)
  let group=blocks().concat(actors,mask()?[]:[me]).sort((a,b)=>a.y-b.y)
  for(let a of group){
  if(sx(a.x)<-90||sx(a.x)>width+90||sy(a.y)<-30||sy(a.y)>height+160)continue
@@ -800,7 +800,6 @@ function click(e){
  if(!world||busy||burst)return
  let x=(e.clientX-ox)/scale,y=(e.clientY-oy)/scale,gx=Math.floor(x/32),gy=Math.floor(y/32)
  if(chest&&Math.abs(x-400)<18&&y>=153&&y<=203)return openGold()
- if(board.click(x,y))return
  if(!inside(gx,gy)&&gy<-2)return
  if(mask()){if(gx===me.x&&gy===me.y)hide();else sneak(gx,gy);return}
  let o=objAt(gx,gy)
@@ -808,6 +807,7 @@ function click(e){
  if(!o&&gy<14){let below=objAt(gx,gy+1);if(below&&['door','tree','locker','shelf','book','tester','water','arcade'].includes(below.kind)&&y<=(gy+1)*32&&y>(gy+1)*32-19)o=below}
  let a=actors.find(a=>Math.abs(a.x*32+16-x)<12&&y<a.y*32+26&&y>a.y*32-7)
  if(a&&!o)return profile(a.id)
+ if(!o&&zone===0&&board.click(x,y))return
  if(o){if(dist(o,me)>1.6)go(o,()=>interact(o),true);else{stop();interact(o)}}
  else if(inside(gx,gy))go({x:gx,y:gy})
 }
