@@ -142,15 +142,26 @@ names[-1]='殭屍'
 const routes61=rooms.map(tracks)
 let undead=[],lastScan=0,nextBite=0,strikeAt=-1000,striker=-1
 const nearbyDead=new Set()
+let serverPatrol=false
+const visibleMe=()=>me.task?.until>now()?me.task:me
+async function checkMasks(){
+ const m=mask()
+ if(!serverPatrol&&m&&undead.some(z=>dist(z,m)<=1.2)){
+  // Compatibility with v58 RPC. Only release this session's own disguise.
+  if(await request('unhide',{startedAt:m.at})){
+   close();puff(me,24,V);shake=5;tell('殭屍靠近，偽裝被識破了！')
+  }
+ }else request()
+}
 function outbreak(ms){
  undead=schedule(ms).event?.id===12?walkers(routes61[zone],ms,zone):[]
  if(!undead.length){nearbyDead.clear();return}
  if(ms-lastScan>850&&!pending&&!busy&&active().some(p=>undead.some(z=>dist(z,p)<=1.2))){
-  lastScan=ms;request()
+  lastScan=ms;checkMasks()
  }
  if(peace||mask()||occupied()||busy||fainted()||me.physics||burst||document.hidden||!$('shade').hidden)return
  for(const z of undead){
-  const d=dist(z,me)
+  const d=dist(z,visibleMe())
   if(d>1.8)nearbyDead.delete(z.j)
   if(d>1.15||nearbyDead.has(z.j))continue
   nearbyDead.add(z.j)
@@ -169,7 +180,7 @@ function blackout(){
  shades=apparitions(ms,zone)
  if(!shades.length||peace||mask()||occupied()||me.physics||busy||burst||document.hidden||!$('shade').hidden)return
  const original=zone===0&&actors.find(a=>a.id===12&&a!==carry)
- const result=contact(ms,[original,...shades],me,Math.random,zone)
+ const result=contact(ms,[original,...shades],visibleMe(),Math.random,zone)
  if(!result)return
  shake=8;puff(me,22,V);sound(122)
  if(result===1){say(me,'嚇死我了！',1.2);return}
@@ -276,6 +287,7 @@ function syncActors(){
  if(follow&&!actors.includes(follow))follow=null
 }
 function ingest(d){
+ serverPatrol=d.patrol61===true
  const prior=mask(),first=!world
  const oldUntil=wc.until,oldSince=wc.since
  stalls=d.stalls||{};occupants=d.occupants||{}
@@ -1011,7 +1023,7 @@ function click(e){
  if(mask()){if(gx===me.x&&gy===me.y)hide();else sneak(gx,gy);return}
  let o=objAt(gx,gy)
  const gate=room.objs.find(a=>a.kind==='door'&&Math.abs(a.x*32+16-x)<18&&y>=a.y*32-35&&y<=a.y*32+26);if(gate)o=gate
- if(!o&&gy<14){let below=objAt(gx,gy+1);if(below&&['door','tree','locker','shelf','book','water','arcade'].includes(below.kind)&&y<=(gy+1)*32&&y>(gy+1)*32-19)o=below}
+ if(!o&&gy<14){let below=objAt(gx,gy+1);if(below&&['door','tree','locker','shelf','book','water','arcade','fridge','board','lantern','bell','desk','pc'].includes(below.kind)&&y<=(gy+1)*32&&y>(gy+1)*32-19)o=below}
  let a=actors.find(a=>Math.abs(a.x*32+16-x)<12&&y<a.y*32+26&&y>a.y*32-7)
  if(a&&!o)return profile(a.id)
  if(!o&&zone===5)o=room.objs.find(v=>{
@@ -1021,7 +1033,7 @@ function click(e){
  })
  if(!o&&zone===0&&board.click(x,y))return
  if(zone===ROOM){const equipment=placeAt(x,y);if(equipment)return visit(equipment.slot)}
- if(zone===7&&Math.abs(x-400)<56&&y>34&&y<151)o=room.objs.find(a=>a.kind==='buddha')
+ if(zone===7&&Math.abs(x-400)<56&&y>34&&y<151&&o?.kind!=='door')o=room.objs.find(a=>a.kind==='buddha')
  if(o){const dest=anchor(o,room.objs);if(dist(dest,me)>1.6)go(dest,()=>interact(o),true);else{stop();interact(o)}}
  else if(inside(gx,gy))go({x:gx,y:gy})
 }
