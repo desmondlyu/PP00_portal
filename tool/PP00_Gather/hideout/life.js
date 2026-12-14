@@ -1,6 +1,6 @@
 export const events=[
  {id:5,title:'處長巡視',help:'在辦公室坐上椅子或偽裝。被處長追上會被叫去開會。'},
- {id:12,title:'全棟停電',help:'視野縮小，幽靈會在辦公室出沒。靠近時小心被嚇到！'},
+ {id:12,title:'全棟停電',help:'辦公室出現 3 隻幽靈！碰到有 30% 機率昏迷 3 秒，醒來後保護 5 秒。'},
  {id:7,title:'大掃除',help:'美鳳阿姨會走近可疑物品。等她檢查後，向她詢問線索。'},
  {id:13,title:'鳥人入侵',help:'指揮官會追趕辦公室裡的玩家。開啟和平模式或偽裝就能躲過。'}
 ]
@@ -31,4 +31,31 @@ export function ambience(ctx,{event,mood,width,height,x,y,t}){
   }
  }
  ctx.restore()
+}
+
+// Two temporary apparitions share server time. Only the original NPC owns a patrol.
+export function apparitions(ms,room){
+ if(room!==0||schedule(ms).event?.id!==12)return []
+ const u=(ms%300000)/1000
+ return [
+  {x:12+10*Math.cos(.32*u),y:7+4*Math.sin(.56*u)},
+  {x:12+7*Math.sin(.43*u),y:7+6*Math.cos(.38*u)}
+ ]
+}
+export function haunt(){
+ const touching=new Set()
+ let safeUntil=0
+ return (ms,ghosts,player,roll=Math.random)=>{
+  let entered=false
+  for(const [id,g] of ghosts.entries()){
+   if(!g){touching.delete(id);continue}
+   const d=Math.hypot(g.x-player.x,g.y-player.y)
+   if(d>1.2)touching.delete(id)
+   if(d<.85&&!touching.has(id)){touching.add(id);entered=true}
+  }
+  if(!entered||ms<safeUntil)return 0
+  const faint=roll()<.3
+  safeUntil=ms+(faint?8000:1200)
+  return faint?3000:1
+ }
 }

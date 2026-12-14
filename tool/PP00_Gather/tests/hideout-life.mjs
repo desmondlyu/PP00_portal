@@ -26,3 +26,21 @@ for(const percent of [2.01,2,-2,-2.01]){
 }
 assert.deepEqual(climate({date:q.date,percent:3,record:true},ms),{mood:0,chest:false})
 console.log('PASS event scheduling, market thresholds, record close, corrections, expiry')
+
+import {apparitions,haunt} from '../hideout/life.js'
+for(let i=0;i<97;i++){
+ const ms=i*300000
+ for(const j of [0,99999,100000]){
+  assert.equal(apparitions(ms+j,0).length,schedule(ms+j).event?.id===12?2:0)
+  assert.equal(apparitions(ms+j,1).length,0)
+ }
+}
+const hit=haunt(),p={x:1,y:1},far={x:4,y:4}
+assert.equal(hit(0,[p,far,far],p,()=>.3),1)
+assert.equal(hit(2000,[p,far,far],p,()=>0),0)
+assert.equal(hit(2100,[far,p,far],p,()=>.299),3000)
+assert.equal(hit(6000,[far,far,p],p,()=>0),0)
+assert.equal(hit(10500,[far,far,p],p,()=>0),0)
+hit(11000,[far,far,far],p)
+assert.equal(hit(11500,[far,far,p],p,()=>0),3000)
+console.log('PASS blackout locations, event boundaries, contact and recovery protection')
