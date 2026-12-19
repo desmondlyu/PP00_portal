@@ -84,9 +84,7 @@ svg { flex-shrink: 0; }
 .tool-card { display: flex; flex-direction: column; justify-content: space-between; transition: transform .2s ease, border-color .2s, box-shadow .2s; }
 .tool-card:hover { border-color: #9aafc9; box-shadow: 0 8px 24px #24374c12, inset 0 1px 0 #fff; transform: translateY(-3px); }
 .tool-icon-wrapper { width: 68px; height: 68px; margin-bottom: 18px; }
-.tool-pictogram { display: block; width: 100%; height: 100%; color: #2f435e; }
-.icon-accent { stroke: var(--accent-blue); }
-.icon-fill { fill: #91b5ee; stroke: #3264b7; }
+.tool-pictogram { display: block; width: 100%; height: 100%; background-size: 400% 300%; background-repeat: no-repeat; mix-blend-mode: multiply; }
 .tool-title { font-size: 1.05rem; line-height: 1.5; letter-spacing: -.025em; margin-bottom: 12px; overflow-wrap: anywhere; }
 .tool-badge { display: inline-block; vertical-align: middle; margin-left: 8px; border: 1px solid #99aabd26; border-radius: 4px; padding: 2px 7px; font-size: .63rem; font-weight: 600; line-height: 1.5; letter-spacing: .02em; background: #e7edf5; color: var(--text-muted); white-space: nowrap; }
 .tool-desc { font-size: .86rem; line-height: 1.75; color: var(--text-secondary); overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import ToolGuide from './components/ToolGuide';
 import React, { useState, useEffect } from 'react';
 import ToolIcon from './components/ToolIcon';
 import WaferVisual from './components/WaferVisual';
@@ -504,214 +505,157 @@ export default function App() {
       id: 'tto-analysis',
       title: 'NOR Flash Rawdata/TTO 分析平台',
       badge: 'Active',
-      desc: '支援多個產品 CP Rawdata 分析、測試時間以及測試關鍵字分析，支援匯出報表可回倒系統，減省重新分析 Rawdata 動作。',
-      icon: '🚀',
+      desc: "分析 CP 測試時間，找出耗時異常的晶粒。",
       gradient: 'var(--grad-cyan-blue)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:3002',
       localPath: './tool/TTO_Agent/rawdata_analysis/index.html',
       ghPagesUrl: './tool/TTO_Agent/rawdata_analysis/index.html',
       status: 'active',
-      details: [
-        '統計圖表、統計報表與 Site / Touch Down 熱圖',
-        'Group 分層展開與 Test Item 模擬數值聯動計算',
-        '關鍵字分析定位異常（快速對應站點、Site、UTL_DUT、BIN）'
-      ]
+      details: ["依站點與落針順序查看耗時熱圖","用關鍵字追查異常測試紀錄"]
     },
     {
       id: 'jb-booking',
       title: 'PP00 竹北借機系統',
       badge: 'Active',
-      desc: '竹北 4F 實驗室預約平台。',
-      icon: '🖥️',
+      desc: "查詢竹北四樓實驗室的機台空檔並預約。",
       gradient: 'var(--grad-purple-pink)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:3003',
       localPath: './tool/JB_booking/index.html',
       ghPagesUrl: './tool/JB_booking/index.html',
       status: 'active',
-      details: [
-        '卡片模式/實驗室平面圖模式',
-        '同機台同時間預約防重疊限制與本機身份識別'
-      ]
+      details: ["從平面圖或卡片選擇機台與時段","將每月預約統計匯出為 CSV 檔"]
     },
     {
       id: 'dl-to-excel',
       title: 'NOR Flash CP Datalog-to-Excel 轉換器',
       badge: 'Active',
-      desc: 'CP Datalog 轉換為 Excel 報表工具',
-      icon: Layers,
+      desc: "將多份 CP 測試紀錄轉成 Excel 報表。",
       gradient: 'var(--grad-emerald-cyan)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:3005',
       localPath: './tool/DL_to_Excel/index.html',
       ghPagesUrl: './tool/DL_to_Excel/index.html',
       status: 'active',
-      details: [
-        '支援多個 Datalog 合併/單獨轉換成Excel',
-        '使用者可選擇要指定的匯出項目，加速匯出動作'
-      ]
+      details: ["勾選要匯出的測試資料欄位","合併成一份報表或分檔打包下載"]
     },
     {
       id: 'cz-dataset',
       title: 'NOR Flash FT 特性系統分析工具',
       badge: 'Active',
-      desc: '自動解析各測試項目 Pass/Fail 結果，支援線上修改項目的SPEC，並即時更新測試結果。平台提供產品分析總結報表（Pass, Fail 以及 <15% 邊界條件的危險項目）。',
-      icon: '📊',
+      desc: "依電性規格判定各項 FT 測試是否通過。",
       gradient: 'var(--grad-emerald-cyan)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:3000',
       localPath: './tool/CZ_dataset/index.html',
       ghPagesUrl: './tool/CZ_dataset/index.html',
       status: 'active',
-      details: [
-        '除了判斷 Pass and Fail，支援 Pass Marginal 判斷',
-        '支援即時編輯 SPEC，會聯動計算結果',
-        '支援圖表功能，以及分群功能(READ, TIMING, DC, 4BYTE, NON 4BYTE等)'
-      ]
+      details: ["標出超出規格及接近上下限的測項","調整規格後立即重新判定結果"]
     },
     {
       id: 'dl-analysis',
       title: 'NOR Flash CP DL log 分析工具',
       badge: 'Active',
-      desc: 'NOR Flash CP DL 分析工具。',
-      icon: '💻',
+      desc: "在晶圓圖上找出 CP 電性異常的晶粒。",
       gradient: 'var(--grad-amber-pink)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:5173',
       localPath: './tool/CP_DL_Analysis/index.html',
       ghPagesUrl: './tool/CP_DL_Analysis/index.html',
       status: 'active',
-      details: [
-        '支援 wafer map/correlation/distribution/box plot圖表顯示',
-        '雙向框選聯動：任意框選圖表即可顯示對應區塊數據，且 wafer map 同步highlight框選位置',
-        '多維度統計圖表（相關性 Pearson R 與線性趨勢線、分佈箱形圖、直方圖）'
-      ]
+      details: ["自選參數繪製直方圖或關聯圖","框選資料並同步標示晶粒位置"]
     },
     {
       id: 'yield-summary',
       title: 'VSC CP/FT Yield Auto Summary',
       badge: 'Active',
-      desc: 'CP/FT VSC 良率自動彙總報表工具',
-      icon: '📋',
+      desc: "按批號或站點彙整 CP 與 FT 良率。",
       gradient: 'var(--grad-purple-pink)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:3006',
       localPath: './tool/Yield_Summary/index.html',
       ghPagesUrl: './tool/Yield_Summary/index.html',
       status: 'active',
-      details: [
-        '#注意：需下載 PROXY.bat/PROXY.py 透過自己主機當跳板，才可連線公司API',
-        '支援 CP/FT 數據',
-        '一鍵生成自動報表'
-      ]
+      details: ["按日期範圍查詢各批測試結果","查看 CP 前五大失敗測項與柏拉圖"]
     },
     {
       id: 'cp-mss-converter',
       title: 'NOR Flash CP MSS 工具',
       badge: 'Active',
-      desc: '將原始 Testing Team CP MSS 轉換為 Product Team 格式。支援自動解合併儲存格、Comment 解析、迴圈偵測與格式防呆驗證。',
-      icon: '📝',
+      desc: "將測試端的 CP MSS 轉成產品端格式。",
       gradient: 'var(--grad-cyan-blue)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:5174',
       localPath: './tool/CP_MSS/index.html',
       ghPagesUrl: './tool/CP_MSS/index.html',
       status: 'active',
-      details: [
-        '使用者可自訂 DATASHEET SPEC 條件後，同步匯入各站點測試項目',
-        '使用者可自訂義並顏色 HIGHLIGHT 測試像有迴圈的項目',
-        '提供不同版本CP MSS差異性比對功能'
-      ]
+      details: ["自動拆分合併儲存格並解析註解","比對新舊版本的測試項目差異"]
     },
     {
       id: 'dongle-summary',
       title: 'Dongle Auto Summary/Generator',
       badge: 'Active',
-      desc: '支援自動化Donlge資料匯出整理/Dongle程式建立',
-      icon: '🔐',
+      desc: "設定 Dongle 循環測試並彙整紀錄。",
       gradient: 'var(--grad-purple-pink)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:5173',
       localPath: './tool/AutoDongle/index.html',
       ghPagesUrl: './tool/AutoDongle/index.html',
       status: 'active',
-      details: [
-        '支援多個USB Device匯出資料，並依據Cycling類型一次性整理產生報表',
-        '支援直接整理個人電腦上的Dongle log檔案，請留意 log 檔案名稱需要是 COM*_log.txt (*為數字)',
-        '支援Dongle (.bin) 測試程式建立'
-      ]
+      details: ["匯出寫入與抹除測試設定檔","收集多台裝置的紀錄並產生報表"]
     },
     {
       id: 'writer',
       title: 'WRITER 網頁版終端機',
       badge: 'Active',
-      desc: '專為 LP56 WRITER 所設計的瀏覽器終端機，支援測試錄製、LOG記錄功能。',
-      icon: '📟',
+      desc: "在瀏覽器操作 LP56 WRITER。",
       gradient: 'var(--grad-emerald-cyan)',
       gridClass: 'col-4',
       devUrl: './tool/web_terminal/index.html',
       localPath: './tool/web_terminal/index.html',
       ghPagesUrl: './tool/web_terminal/index.html',
       status: 'active',
-      details: [
-        '以瀏覽器作為終端機使用',
-        '支援錄製按鍵過程，來實現自訂義測試流程，並支援匯出/指定回放次數執行',
-        '支援終端機輸出 Log 功能'
-      ]
+      details: ["錄製按鍵流程並指定重播次數","凍結目前輸出，與即時紀錄比對"]
     },
     {
       id: 'eng_report',
       title: '工程實驗報告產生器',
       badge: '',
-      desc: '自動將CP yield，CZ summary，datasheet，整理成工程實驗報告',
-      icon: Layers,
+      desc: "套用報告範本，彙整工程實驗結果。",
       gradient: 'var(--grad-emerald-cyan)',
       gridClass: 'col-4',
       devUrl: './tool/Eng_AutoReport/index.html',
       localPath: './tool/Eng_AutoReport/index.html',
       ghPagesUrl: './tool/Eng_AutoReport/index.html',
       status: 'active',
-      details: [
-        '自動產生 process corner split vs yield/loss/CZ 圖片',
-        '自動將 datasheet 產品摘要轉換文字貼到工程報告',
-        '自動生成固定格式之工程實驗報告，保留總結跟細節說明讓使用者填寫'
-      ]
+      details: ["整合 CP 良率、CZ 特性與產品規格","依製程條件繪製良率與損失圖表"]
     },
     {
       id: 'te_tto',
       title: 'T5830 測試程式優化分析',
       badge: 'Active',
-      desc: 'T5830 測試時間/次數，多產品分析平台工具',
-      icon: '🚀',
+      desc: "統計 T5830 各測項的次數與耗時。",
       gradient: 'var(--grad-emerald-cyan)',
       gridClass: 'col-4',
       devUrl: 'http://localhost:5173/',
       localPath: './tool/T5830_TTO/dist/index.html',
       ghPagesUrl: './tool/T5830_TTO/dist/index.html',
       status: 'active',
-      details: [
-        '針對T5830 TE分析平台，解析T5830 RAWDATA (上傳 .TGZ 壓縮格式)',
-        '提供TE工程單位自動解析Pre SITE/1TD中，測試次數、時間分析'
-      ]
+      details: ["可分析首次落針或所有落針的資料","載入報表，依產品檢視分析結果"]
     },
     {
       id: 'datasheet-diff',
       title: 'NOR Flash Datasheet 規格比對工具',
       badge: 'Active',
-      desc: '把規格書 PDF 的 AC/DC、指令、讀取頻率整理成 Excel，並比對新舊版規格數值與文字敘述的差異。PDF 只在瀏覽器處理，不會上傳。',
-      icon: '📑',
+      desc: "將 PDF 電性規格表轉成 Excel。",
       gradient: 'var(--grad-amber-pink)',
       gridClass: 'col-4',
       devUrl: 'http://127.0.0.1:5173/',
       localPath: './tool/Datasheet_to_Excel/index.html',
       ghPagesUrl: './tool/Datasheet_to_Excel/index.html',
       status: 'active',
-      details: [
-        '自動解析 AC/DC、指令表、頻率矩陣，可篩選並匯出 Excel',
-        '新舊版規格比對，標示變更／新增／移除，並寫出舊值 → 新值',
-        '文字敘述差異逐句並排比對，可匯出差異 Excel'
-      ]
+      details: ["指定頁碼或自動偵測規格表位置","比對兩版規格的增刪與數值變化"]
     }
   ];
 
@@ -874,10 +818,21 @@ export default function App() {
         {tools.map((tool) => {
           const isPending = tool.status === 'pending';
           const isOffline = offlineTools[tool.id];
-          
+          const launchTool = () => {
+            const url = getToolUrl(tool);
+            void recordToolClick(supabase, tool.id);
+            if (tool.openExternal) {
+              window.open(url, '_blank');
+            } else {
+              setActiveTool(tool);
+              setIframeKey(prev => prev + 1);
+            }
+          };
+
           return (
             <section key={tool.id} className={`bento-card tool-card ${tool.gridClass} ${isOffline ? 'tool-offline' : ''}`}>
               <div className="card-glow"></div>
+              <ToolGuide tool={tool} onLaunch={isOffline || isPending ? null : launchTool} />
               <div>
                 <div className="tool-icon-wrapper"><ToolIcon id={tool.id} /></div>
                 <div className="tool-info">
@@ -927,16 +882,7 @@ export default function App() {
                   </div>
                 ) : (
                   <button 
-                    onClick={() => {
-                      const url = getToolUrl(tool);
-                      void recordToolClick(supabase, tool.id);
-                      if (tool.openExternal) {
-                        window.open(url, '_blank');
-                      } else {
-                        setActiveTool(tool);
-                        setIframeKey(prev => prev + 1);
-                      }
-                    }}
+                    onClick={launchTool}
                     className="tool-action-btn"
                     style={{ width: '100%', cursor: 'pointer' }}
                   >

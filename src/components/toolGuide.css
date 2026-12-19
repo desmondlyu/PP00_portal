@@ -1,0 +1,22 @@
+dialog.tool-guide{width:min(580px,94vw);max-height:92dvh;border:none;border-radius:12px;margin:auto;background:#fff;color:var(--text-primary);box-shadow:0 18px 60px #0d213342}
+dialog.tool-guide::backdrop{background:#0e203969;backdrop-filter:blur(3px)}
+body:has(dialog.tool-guide[open]){overflow:hidden}
+.tool-guide .sheet{padding:24px}
+.tool-guide .sheet-header small{font-size:.78rem;color:var(--text-muted);letter-spacing:.08em}
+.tool-guide .sheet-header h2{font-size:1.2rem;margin-top:4px;line-height:1.4}
+.tool-guide .close{background:#f1f5fa;font-size:24px;width:38px;height:38px;border:1px solid var(--panel-border);border-radius:6px;color:#344967;flex-shrink:0;line-height:1}
+.tool-guide .close:hover{background:#dbe7f6}
+.tool-guide .jump{margin-top:20px;border-top:1px solid var(--panel-border);padding-top:18px;font-size:.82rem;color:var(--text-muted)}
+.guide-button{position:absolute;top:10px;right:10px;padding:0;display:grid;place-items:center;width:44px;height:44px;cursor:help;border:none;border-radius:50%;background:transparent;color:#46638a}
+.guide-button span{display:grid;place-items:center;width:23px;height:23px;font:600 14px/1 Inter,Arial,sans-serif;background:#f3f7fc;border:1px solid #b6c6da;border-radius:50%;transition:background .16s,color .16s}
+.guide-button:is(:hover,:focus-visible) span{background:#215bb8;color:white;border-color:#215bb8}
+.tool-guide .guide{font-size:1rem;line-height:1.65;color:#344860}
+.tool-guide .guide-intro{display:flex;align-items:center;gap:16px;margin:18px 0 4px;border-radius:8px;background:#f0f5fb;padding:14px;color:#193859;font-weight:600}
+.tool-guide .guide-intro .tool-pictogram{width:54px;height:54px;flex:none;mix-blend-mode:multiply}
+.tool-guide .guide section{margin-top:16px}
+.tool-guide .guide h3{font-size:.91rem;color:#2058aa;margin-bottom:4px}
+.tool-guide .guide .jump{flex-direction:row;align-items:center;font-size:.875rem}
+@media(max-width:600px){.guide-button{top:8px;right:8px}.tool-guide .guide-intro{gap:10px;padding:12px}.tool-guide .guide-intro .tool-pictogram{width:40px;height:40px}.tool-guide .guide .jump{flex-wrap:wrap}.tool-guide .sheet-header:has(+.guide){position:sticky;top:-17px;background:#fff;padding-block:12px;z-index:1}.tool-guide .guide{font-size:.95rem}}
+.tool-guide .sheet-header,.tool-guide .jump{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tool-guide h2{overflow-wrap:anywhere}
+@media(max-width:660px){.tool-guide .sheet{padding:17px}}
