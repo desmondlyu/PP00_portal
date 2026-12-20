@@ -1,556 +1,51 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WRITER Web Terminal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-color: #08090d;
-      --panel-bg: rgba(17, 19, 28, 0.76);
-      --border-color: rgba(255, 255, 255, 0.08);
-      --text-color: #ffffff;
-      --accent-color: #3b82f6;
-      --term-green: #39ff14;
-      --btn-green: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
-      --btn-danger: #ff5f56;
-      --btn-bg: rgba(255, 255, 255, 0.05);
-      --btn-hover-bg: rgba(255, 255, 255, 0.1);
-    }
-    body {
-      margin: 0;
-      padding: 30px 20px;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      min-height: 90vh;
-      background-image:
-        radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.1) 0%, transparent 40%),
-        linear-gradient(rgba(255, 255, 255, 0.007) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.007) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
-    }
-    .container {
-      width: 97%;
-      max-width: 97%;
-      margin: 0 auto;
-    }
-    .navbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 15px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-    /* ── 品牌發光動畫 keyframes ── */
-    @keyframes brand-glow {
-      0%, 100% {
-        filter: drop-shadow(0 0 4px rgba(0, 242, 254, 0.3))
-                drop-shadow(0 0 10px rgba(79, 172, 254, 0.2));
-        opacity: 1;
-      }
-      50% {
-        filter: drop-shadow(0 0 12px rgba(0, 242, 254, 0.95))
-                drop-shadow(0 0 28px rgba(79, 172, 254, 0.7))
-                drop-shadow(0 0 48px rgba(0, 242, 254, 0.35));
-        opacity: 0.95;
-      }
-    }
-    @keyframes logo-glow {
-      0%, 100% {
-        filter: drop-shadow(0 0 3px rgba(0, 242, 254, 0.25))
-                brightness(1);
-      }
-      50% {
-        filter: drop-shadow(0 0 14px rgba(0, 242, 254, 0.9))
-                drop-shadow(0 0 30px rgba(79, 172, 254, 0.6))
-                brightness(1.15);
-      }
-    }
-    .brand {
-      font-weight: bold;
-      font-size: 1.2rem;
-      letter-spacing: 1px;
-      background: linear-gradient(120deg, #00f2fe, #4facfe);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      font-family: 'Outfit', sans-serif;
-      /* 文字發光：duration=2.5s，ease-in-out 呼吸節奏 */
-      animation: brand-glow 2.5s ease-in-out infinite;
-    }
-    .brand img {
-      /* Logo 發光：稍微錯開相位(0.6s delay)，避免與文字同步 */
-      animation: logo-glow 2.5s ease-in-out 0.6s infinite;
-      border-radius: 6px;
-      transition: transform 0.2s ease;
-    }
-    .brand img:hover {
-      transform: scale(1.08);
-    }
-    /* ── 無障礙：減少動態效果時停止動畫 ── */
-    @media (prefers-reduced-motion: reduce) {
-      .brand, .brand img {
-        animation: none;
-      }
-    }
-
-    .status-badge {
-      font-size: 0.8rem;
-      font-family: monospace;
-      background: rgba(255, 255, 255, 0.05);
-      padding: 6px 12px;
-      border-radius: 20px;
-      border: 1px solid var(--border-color);
-      color: #8b949e;
-      transition: all 0.3s ease;
-    }
-    .status-badge.connected {
-      color: var(--term-green);
-      border-color: rgba(57, 255, 20, 0.4);
-      box-shadow: 0 0 12px rgba(57, 255, 20, 0.3);
-      background: rgba(57, 255, 20, 0.05);
-    }
-    .control-bar {
-      background: rgba(22, 27, 34, 0.6);
-      border-bottom: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
-      padding: 10px 16px;
-    }
-    .toolbar-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 8px 10px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.025);
-    }
-    .toolbar-group-label {
-      min-width: 94px;
-      color: #8b949e;
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .toolbar-btn,
-    .toolbar-select,
-    .toolbar-input {
-      min-height: 32px;
-      box-sizing: border-box;
-    }
-    .toolbar-btn {
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 7px;
-      font-size: 0.8rem;
-      white-space: nowrap;
-    }
-    .toolbar-select,
-    .toolbar-input {
-      padding: 6px 9px;
-      border: 1px solid var(--border-color);
-      border-radius: 7px;
-      background: #07090e;
-      color: #fff;
-      font-family: inherit;
-      outline: none;
-      height: 36px;
-    }
-    .toolbar-input {
-      width: 142px;
-    }
-    .toolbar-select:focus,
-    .toolbar-input:focus {
-      border-color: var(--accent-color);
-    }
-    [hidden] {
-      display: none !important;
-    }
-    .flow-record-btn {
-      border-color: rgba(255, 160, 50, 0.4);
-      background: rgba(255, 160, 50, 0.08);
-      color: #ffa032;
-    }
-    .flow-play-btn {
-      border-color: rgba(100, 220, 100, 0.4);
-      background: rgba(100, 220, 100, 0.08);
-      color: #64dc64;
-    }
-    .log-btn {
-      border: 1px solid rgba(255, 80, 80, 0.4);
-      background: rgba(255, 80, 80, 0.08);
-      color: #ff5f56;
-    }
-    @media (max-width: 760px) {
-      .toolbar-group-label {
-        flex-basis: 100%;
-      }
-    }
-    .config-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      align-items: center;
-    }
-    .config-item {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .config-item label {
-      font-size: 0.75rem;
-      color: #8b949e;
-      text-transform: uppercase;
-      font-weight: bold;
-      letter-spacing: 0.5px;
-    }
-    .btn {
-      padding: 10px 20px;
-      border-radius: 8px;
-      border: 1px solid var(--border-color);
-      background: var(--btn-bg);
-      color: var(--text-color);
-      font-weight: bold;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-      font-family: 'Outfit', sans-serif;
-    }
-    .btn:hover {
-      background: var(--btn-hover-bg);
-      border-color: rgba(255, 255, 255, 0.2);
-      transform: translateY(-1px);
-    }
-    .btn:active {
-      transform: translateY(1px);
-    }
-    .btn-primary {
-      background: var(--btn-green);
-      color: #000;
-      border: none;
-    }
-    .btn-primary:hover {
-      opacity: 0.9;
-    }
-    .btn-danger {
-      border-color: var(--btn-danger);
-      color: var(--btn-danger);
-      background: transparent;
-    }
-    .btn-danger:hover {
-      background: rgba(255, 95, 86, 0.1);
-      border-color: var(--btn-danger);
-    }
-    .toolbar-btn {
-      width: auto;
-      height: 36px;
-      min-height: 36px;
-      padding: 0 12px;
-    }
-    select {
-      background: #07090e;
-      color: #ffffff;
-      border: 1px solid var(--border-color);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-family: monospace;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    select:focus {
-      border-color: var(--accent-color);
-    }
-    .checkbox-group {
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      height: 40px;
-    }
-    .checkbox-label {
-      font-size: 0.9rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      user-select: none;
-      color: #8b949e;
-      transition: color 0.2s;
-    }
-    .checkbox-label:hover {
-      color: var(--text-color);
-    }
-    .checkbox-label input[type="checkbox"] {
-      accent-color: var(--accent-color);
-      cursor: pointer;
-    }
-    .terminal-wrapper {
-      background: rgba(10, 13, 20, 0.85);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(12px);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-    .scanlines {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
-                  linear-gradient(90deg, rgba(0, 242, 254, 0.03), rgba(0, 255, 0, 0.01), rgba(79, 172, 254, 0.03));
-      background-size: 100% 4px, 4px 100%;
-      pointer-events: none;
-      z-index: 10;
-    }
-    .terminal-screen {
-      height: 550px;
-      position: relative;
-      overflow-y: auto;
-      font-family: Consolas, Monaco, "Fira Code", monospace;
-      font-size: 1.035rem;
-      color: #ffffff;
-      font-weight: normal;
-      line-height: 1.5;
-      outline: none;
-      white-space: pre-wrap;
-      word-break: break-all;
-      text-shadow: none;
-      padding: 20px;
-    }
-    .cursor {
-      background: #ffffff;
-      color: #05070a;
-      animation: blink 1s infinite;
-      box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-    }
-    @keyframes blink {
-      50% { opacity: 0; }
-    }
-    /* 左右雙窗佈局 */
-    .terminal-container {
-      display: flex;
-      gap: 16px;
-      background: #04060a;
-      padding: 16px;
-    }
-    .terminal-panel {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      border-radius: 8px;
-      overflow: hidden;
-      transition: all 0.3s ease;
-      background: #04060a;
-    }
-    .compare-panel {
-      flex: 0 0 42%;
-    }
-    .compare-panel.collapsed {
-      flex-basis: 42px;
-    }
-    .compare-panel.collapsed .compare-title,
-    .compare-panel.collapsed .compare-actions,
-    .compare-panel.collapsed > div:not(.panel-header) {
-      display: none;
-    }
-    .compare-panel.collapsed .panel-header {
-      justify-content: center;
-      padding: 8px 4px;
-      min-height: 100%;
-    }
-    .compare-panel:not(.collapsed) #btnCompareCollapsedToggle {
-      display: none;
-    }
-    /* 🔴 左側紅色框 */
-    .live-panel {
-      border: 2px solid rgba(255, 95, 86, 0.4);
-      box-shadow: 0 0 10px rgba(255, 95, 86, 0.1);
-    }
-    .live-panel:hover {
-      border-color: rgba(255, 95, 86, 0.8);
-      box-shadow: 0 0 15px rgba(255, 95, 86, 0.25);
-    }
-    /* 🟢 右側綠色框 */
-    .compare-panel {
-      border: 2px solid rgba(57, 255, 20, 0.4);
-      box-shadow: 0 0 10px rgba(57, 255, 20, 0.1);
-    }
-    .compare-panel:hover {
-      border-color: rgba(57, 255, 20, 0.8);
-      box-shadow: 0 0 15px rgba(57, 255, 20, 0.25);
-    }
-    /* Panel Header 樣式 */
-    .panel-header {
-      background: rgba(22, 27, 34, 0.9);
-      padding: 8px 16px;
-      font-size: 0.85rem;
-      font-weight: bold;
-      color: #8b949e;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border-color);
-      letter-spacing: 0.5px;
-    }
-    .font-zoom-btn {
-      padding: 2px 8px;
-      font-size: 0.8rem;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--text-color);
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.2s;
-    }
-    .font-zoom-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-    .font-zoom-controls {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .font-zoom-label {
-      min-width: 42px;
-      text-align: center;
-      font-size: 0.75rem;
-      color: #8b949e;
-      font-family: monospace;
-    }
-    .compare-actions {
-      display: flex;
-      gap: 8px;
-    }
-    .panel-btn {
-      padding: 4px 10px;
-      font-size: 0.75rem;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--text-color);
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.2s;
-    }
-    .panel-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-    .footer-info {
-      margin-top: 14px;
-      text-align: center;
-      color: #d1d5db;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <!-- Navbar -->
-    <header class="navbar">
-      <div class="brand" style="display:flex; align-items:center; gap:10px;">
-        <img src="logo.png" alt="PP00 Logo" style="height:36px; width:auto; border-radius:6px; object-fit:contain;">
-        PP00 WEB TERMINAL
-      </div>
-      <div id="statusBadge" class="status-badge">Status: DISCONNECTED</div>
-    </header>
-
-    <!-- Maximized Terminal -->
-    <main class="terminal-wrapper">
-      <!-- Integrated Control Bar -->
-      <div class="control-bar">
-        <div class="toolbar-row">
-          <span class="toolbar-group-label">🔌 連線</span>
-          <button id="btnConnectCH340" class="btn btn-primary toolbar-btn" type="button" title="連結 CH340 裝置">🔌 連結 CH340</button>
-          <button id="btnBrowseAll" class="btn toolbar-btn" type="button" title="瀏覽所有可用 Port">🖥️ 所有 Port</button>
-          <label class="toolbar-group-label" for="baudRateSelect">⚡ BAUD RATE</label>
-          <select id="baudRateSelect" class="toolbar-select">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WRITER 網頁版終端機</title><link rel="icon" href="writer-icon.webp"><link rel="stylesheet" href="terminal.css"></head><body>
+<header>
+<div class="bar"><img src="writer-icon.webp" alt="">
+<div><small>PP00　/　WEB TERMINAL</small><h1>WRITER 網頁版終端機</h1></div><span id="statusBadge">尚未連線</span></div></header>
+<main>
+<section class="tools">
+<div class="port"><label for="baudRateSelect">傳輸速率</label><select id="baudRateSelect">
               <option value="115200">115200</option>
               <option value="9600">9600</option>
               <option value="57600">57600</option>
               <option value="921600">921600</option>
           </select>
-        </div>
-        <div class="toolbar-row">
-          <span class="toolbar-group-label">🎥 流程</span>
-          <button id="btnLog" class="toolbar-btn log-btn" type="button" title="開始或停止 LOG 錄製">⏺ 錄製 LOG</button>
-          <button id="btnClear" class="btn btn-danger toolbar-btn" type="button" title="清除即時終端機畫面">🧹 清除螢幕</button>
-          <button id="btnRecordFlow" class="btn toolbar-btn flow-record-btn" type="button">🎬 錄製測試流程</button>
-          <button id="btnPlayFlow" class="btn toolbar-btn flow-play-btn" type="button">▶️ 回放測試流程</button>
-          <label class="toolbar-group-label" for="txtPlayCount">🔁 迴圈次數</label>
-          <input type="number" id="txtPlayCount" class="toolbar-input" min="1" placeholder="例如 1">
-          <input type="file" id="filePlayback" accept=".json" hidden>
-          <label class="checkbox-label" hidden aria-hidden="true"><input type="checkbox" id="chkLocalEcho"> Local Echo</label>
-          <label class="checkbox-label" hidden aria-hidden="true"><input type="checkbox" id="chkAutoScroll" checked> Auto Scroll</label>
-          <button id="btnOfflineMode" class="btn" type="button" hidden aria-hidden="true">🖥️ 啟動離線選單</button>
-        </div>
-      </div>
+<button id="btnConnectCH340">連接 CH340</button>
+<button id="btnBrowseAll">選擇連接埠</button></div>
+<div class="flow">
+<button id="btnRecordFlow">錄製流程</button>
+<button id="btnPlayFlow">回放流程</button><label for="txtPlayCount">回放次數</label><input id="txtPlayCount" type="number" min="1" placeholder="1"><input type="file" id="filePlayback" accept=".json" hidden>
+<button hidden id="btnOfflineMode"></button><input type="checkbox" id="chkAutoScroll" hidden checked><input type="checkbox" id="chkLocalEcho" hidden></div></section>
+<div class="workspace">
+<section class="live">
+<div class="panel-header"><h2>即時終端機</h2>
+<div class="zoom">
+<button id="btnFontZoomDown" aria-label="縮小字體">−</button><span id="fontZoomLabel">115%</span>
+<button id="btnFontZoomUp" aria-label="放大字體">＋</button></div>
+<button id="btnLog">錄製 LOG</button>
+<button id="btnClear">清除畫面</button>
+<button id="freezeNow" aria-controls="comparePanel" title="展開比對區並擷取目前輸出">凍結</button></div>
+<div class="terminal-screen" id="terminalScreen" tabindex="0" aria-label="即時終端機輸入區">WRITER  /  SERIAL CONSOLE
+選擇傳輸速率，再連接 CH340 或選擇連接埠。
+連線後，點選終端機即可使用鍵盤輸入。
 
-      <!-- Split Screen Terminal View -->
-      <div class="terminal-container">
-        <!-- Left Panel: Live Terminal (Red theme) -->
-        <div class="terminal-panel live-panel">
-          <div class="panel-header">
-            <span>🔴 即時終端機 (LIVE)</span>
-            <span class="font-zoom-controls">
-              <button id="btnFontZoomDown" class="font-zoom-btn" type="button" title="縮小 1%">🔍−</button>
-              <span id="fontZoomLabel" class="font-zoom-label">115%</span>
-              <button id="btnFontZoomUp" class="font-zoom-btn" type="button" title="放大 1%">🔍＋</button>
-            </span>
-          </div>
-          <div style="position:relative; background:#04060a; flex-grow:1; display:flex; flex-direction:column;">
-            <div class="scanlines"></div>
-            <div id="terminalScreen" class="terminal-screen" tabindex="0">--- Web Serial Terminal (v1.0) ---
-[提示] 請先點擊『連接 CH340』或『瀏覽全部裝置』開啟通訊。
-[提示] 連線後點擊此處，即可透過鍵盤輸入發送字元。
 &gt; <span id="terminalCursor" class="cursor">&nbsp;</span></div>
-          </div>
-        </div>
-
-        <!-- Right Panel: Frozen Compare Screen (Green theme) -->
-        <div id="comparePanel" class="terminal-panel compare-panel collapsed">
-          <div class="panel-header">
-            <span class="compare-title">🟢 凍結比對區 (COMPARE)</span>
-            <div class="compare-actions">
-              <button id="btnCompareToggle" class="panel-btn" type="button" aria-expanded="false" title="展開右側比對區">◀ 展開</button>
-              <button id="btnFreeze" class="panel-btn">❄️ 凍結目前輸出</button>
-              <button id="btnCompareClear" class="panel-btn">🧹 清除</button>
-            </div>
-            <button id="btnCompareCollapsedToggle" class="panel-btn" type="button" aria-expanded="false" title="展開右側比對區">◀</button>
-          </div>
-          <div style="position:relative; background:#04060a; flex-grow:1; display:flex; flex-direction:column;">
-            <div class="scanlines"></div>
-            <div id="compareScreen" class="terminal-screen" style="user-select: text;" tabindex="0">--- 凍結比對區 (靜態) ---
-[提示] 點擊「❄️ 凍結目前輸出」即可將左側即時畫面定格在此處進行比對。</div>
-          </div>
-        </div>
-      </div>
-    </main>
-    <footer class="footer-info">
-      <div>Web Teriminal by PP32 YPLu (Desmond)</div>
+<div class="strip"><span id="speed">115200 bps</span><span>Big5</span><span id="clock">00:00:00</span></div></section>
+<button id="btnCompareCollapsedToggle" aria-controls="comparePanel" aria-expanded="false">凍結比對</button>
+<section id="comparePanel" class="collapsed">
+<div class="panel-header"><h2>凍結比對</h2>
+<button id="btnFreeze">凍結目前輸出</button>
+<button id="btnCompareClear">清除</button>
+<button id="btnCompareToggle" aria-controls="comparePanel" aria-expanded="false">收合</button></div>
+<div class="terminal-screen" id="compareScreen" tabindex="0">按「凍結」保留目前的終端機畫面。</div>
+<div class="strip">快照時間　<span id="stamp">—</span></div></section>
+</div>
+</main>
+<footer class="footer-info">
+      <div>Web Terminal by PP32 YPLu (Desmond)</div>
       <div>Contact: yplu@winbond.com ｜ Copyright © 2026 PP32 YPLu (Desmond) ｜ MIT License</div>
     </footer>
-  </div>
-  <script type="module">
+<script type="module">
     // C-derived printf flow data; output tuples are ["o", text], input tuples are ["i", type].
     const offlineMenu = {"key":"mh_spi_menu","menuOutputs":["\n","\n      SPI Flash Test Program , PN10 陳敏修(M.H.),    PP/PT/PQ ","\n ******************************************************************** \n","\n(r) Reload SDRAM after pressing Program button(48M-byte)       ","\n(0) Read SPI ID                  (1) Scan Vt                   ","\n(2) Change Vcc                   (3) Program/75/7A             ","\n(4) 改變CLK(最大100MHz)          (5) Erase/75/7A               ","\n(6) SR/ECC/EAR/Range Protect     (7) Read array\t\t\t       ","\n(8) Cycling                      (9) Dual read                 ","\n(a) Scan Vcc                     (b) Quad read/ wrap(77)       ","\n(c) Change sda_delay             (d) QPI read ID,array,FF      ","\n(e) read LP56-SDRAM              (f) POR-Vcc curve             ","\n(g) FA special                   (h) Test Mode                 ","\n(i) 加註解(add mark)             (j) Test Mode(客製)            ","\n(k) 亂數計時器開關               (l) 選擇Die 0/1                 ","\n(Z) 感謝狀                       (v) Auto EFA Flow              ","\n(p) Auto RMA Initial Flow        (t) Advanced Protect/Password ","\n(q) exit tool                    (x) Buffer Mode               ","\n                                  \t\t\t\t\t\t\t   ","\n **************************************************************"],"children":{"r":{"key":"r","steps":[]},"0":{"key":"0","steps":[["o","\n (90) MID = , DID = "],["o","\n(AC:下die) (9F) MID = , JID = "],["o","\n(AD:上die) (9F) MID = , JID = "],["o","\n (AB) DID = "],["o","\n (05) SR1 = "],["o","\n (35) SR2 = "],["o","\n (15) SR3 = "],["o","\n (C8) EAR = "],["o","\n (25) ECC = "],["o","\n ----------------------------"],["o","\n Unique ID:"],["o","\n (4B) UID= , , , , , , , "],["o","\n ----------------------------"],["o","\n Dual read:"],["o","\n (92) MID = , DID = "],["o","\n ----------------------------"],["o","\n Qual read:"],["o","\n (94) MID = , DID = "],["i","pause"]]},"1":{"key":"1","steps":[["o","\n*** 0.13產品(GAGxxx)不可於LP56掃VT,進mode不同,會燒毀 ***\n"],["o","\n 要繼續掃VT嗎 ?\n"],["i","confirm"],["o","\n Please select:  "],["o","\n(1) Fast VT-scan to find abnormal block            :"],["o","\n(2) Fast VT-scan to find abnormal address          :"],["o","\n(3) scan VT by user defined (Max= 64M-bit)/read cmd:"],["o","\n(4) scan VT for whole chip  (Max=128M-bit)         :"],["o","\n(5) scan VT by IO:0 ~ 7     (Max= 64M-bit)         :"],["o","\n(6) (1-cut) Margin read to LP56 SDRAM(bin file)    :"],["o","\n(7) (1-cut) Margin read + show address(聰閔)       :"],["o","\n(8) Check SR VT                                    :"],["o","\n(9) bit by bit scan VT by user defined (YY)        :"],["i","select"],["o","\n Please input TVPPEr command (default=0xEC) (ex: 7C(58nm) + enter) : \n "],["i","hex"],["o","\n Input Ratio(1/1 or 2/1) cmd (預設=NO=enter) (ex: C9 + enter) ? \n "],["i","hex"],["o","\n Input Ratio(4/1) command (預設=NO=enter) (ex: 24 + enter) ? \n "],["i","hex"],["o","\n Input TMGDCell cmd (預設=NO=enter) (ex: 2E(58nm) + enter) ? \n "],["i","hex"],["o","\n Input TMGDCell cmd (預設=NO=enter) (ex: 2F(58nm) + enter) ? \n "],["i","hex"],["o","\n Input Ref-cell gate volt(x10mV) (default=4.5V) (ex: 270(xW) + enter) : \n "],["i","dec"],["o","\n Input 1st-cut Vg(x10mV) (default=4.2V) (ex: 420 + enter) : \n "],["i","dec"],["o","\n Input 2nd-cut Vg(x10mV) (default=4.8V) (ex: 480 + enter) : \n "],["i","dec"],["o","\n To use default CLK (10MHz) ? (ex: enter = 10MHz, number(1~F)=NO) \n "],["i","hex"],["o","\n\n ***** Ref-cell gate voltage ( x 10mV) too high,  abort ! ******"],["i","pause"]]},"2":{"key":"2","steps":[["o","\n Select (Vih  等於Vcc): (1)3.3V, (2)1.8V, (3)user defined, (4)Vcc scan ID: "],["o","\n Select (Vih不等於Vcc): (5)自訂Vcc及Vih: "],["o","\n"],["i","select"],["o","\n Your choice = 3.3V  \n"],["i","confirm"],["o","\n Your choice = 1.8V  \n"],["i","confirm"],["o","\n Please input Vcc (Vio=Vcc)(ex: 330 = 3.3V + enter) : \n "],["i","dec"],["o","\n You input Vcc (Vio)=  (x10mV)\n"],["i","confirm"],["o","\n (Read JID) Scan Vcc(Vio) from 1.5V to 3.6V step 0.1V \n"],["i","confirm"],["o","\n (9F) MID = , JID = ,  Vcc="],["i","pause"]]},"3":{"key":"3","steps":[["o","\n To use 預設 CLK (10MHz) ? (ex: enter = 10MHz, number(1~F)=NO) \n "],["i","hex"],["o","\n 是否要降頻run program? 預設25MHz(ex: enter=是; 數字1~F=否): "],["i","hex"],["o","\n Please select:  "],["o","\n(0) Resume (7A)                                              : "],["o","\n(1) Single page program with key-in/SDRAM  pattern/75(sus)   : "],["o","\n(2) Multi page pgm with key-in/SDRAM pattern (0 -> end-page) : "],["o","\n(3) Multi page pgm with SDRAM pattern (end -> 0-page)        : "],["o","\n(4) Multi page pgm with Key-in/SDRAM pattern (start -> stop) : "],["o","\n(5) Security register program (erase+read)                   : "],["o","\n(6) (Quad:32h) Single page program with key-in/SDRAM  pattern: "],["o","\n(7) (Quad:32h) Multi page pgm with key-in/SDRAM (0->end-page): "],["o","\n(8) Program disturb test with key-in/SDRAM                   : "],["o","\n(9) (QPI:02h) Single page program with key-in/SDRAM  pattern : "],["o","\n(A) (QPI:02h) Multi page program with key-in/SDRAM  pattern  : "],["o","\n(B) (user cmd) Page program with key-in/SDRAM (ex:12)        : "],["o","\n(C) (Quad:34h) Single page pgm(4B) with key-in/SDRAM  pattern: "],["o","\n"],["i","select"]],"selectBranches":{"19":{"0":{"key":"0","steps":[["o","\n To send a resume command(7A) ? "],["i","confirm"],["o","\n\n ----   send 7A + 1sec ok  ----"],["i","pause"]]},"1":{"key":"1","steps":[["o","\n Please input program command(Default=02h) (ex: 02 + enter) : "],["i","hex"],["o","\n Please input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n How many bytes to program(Max=256=default) (ex: 256 + enter) : "],["i","dec"],["o","\n要作Program suspend(75)嗎? (1) No(預設), (2) Yes:"],["i","hex"],["o","\nProgram幾us後,發75 suspend(預設=3us) ?"],["i","dec"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Please input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n To program  bytes to Addr() with data()"],["o","\n To program  bytes to Addr() with data from SDRAM"],["o","\n + 75 suspend at  us."],["i","confirm"],["o","\n ---  Program suspend ok  ----"],["o","\n -----------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------"],["o","\n Page checksum = , (all page FF = )"],["o","\n program  bytes to (Addr=), time =  usec. ( < 3 ms )"],["i","pause"]]},"2":{"key":"2","steps":[["o","\n Please erase before program (請先自行erase flash) !!!\n "],["i","confirm"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Input data pattern(共4碼) (ex: 55AA + enter) : "],["i","hex"],["o","\n How many pages to program ? (All chip=  pages) (ex: 00+enter): "],["i","dec"],["o","\n How many bytes to pgm each page (Max=256)(ex:256+enter): "],["i","dec"],["o","\n Show page program time? (預設=秀時間)(ex: enter=預設, number(1~F)=NO) : "],["i","hex"],["o","\n Use time-out(bypass 05/SR) ? (預設=不使用time-out) (ex:enter=預設,3= 3ms) : "],["i","dec"],["o","\n Program  pages with 05/SR-polling"],["o","\n Program  pages with time-out=  ms"],["o","\n Program  byte for each page"],["i","confirm"],["o","\n"],["o","\n"],["o","\n Page program is on going, please wait.... \n   "],["o","\nPage program (Addr=), time =  usec. ( < 3 ms )"],["o","\n Data vefiry fail.(SPI=, Key-in=) ****"],["i","pause"]]},"3":{"key":"3","steps":[["o","\n Please erase before program !!!\n   "],["i","confirm"],["o","\n (end->0) How many pages to program  ? (All chip=  pages) (ex: 00 + enter) :  \n "],["i","dec"],["o","\n Show per page program time? (default=yes)(ex: enter=yes, number(1~F)=NO) :   "],["i","hex"],["o","\n To use time-out(bypass 05/SR) ? (default=no) (ex: enter=no,  3 = 3ms) :   "],["i","dec"],["o","\n"],["o","\n"],["i","confirm"],["o","\n"],["o","\n"],["i","pause"]]},"4":{"key":"4","steps":[["o","\n Please erase before program !!!\n   "],["i","confirm"],["o","\n Input START-program address ? (Max=  ) (ex: 010000 + enter) :   "],["i","hex"],["o","\n Input STOP-program address ? (Max=  ) (ex: 010000 + enter) :   "],["i","hex"],["o","\n Select data from  (1) user key-in, (2) SDRAM :   "],["i","select"],["o","\n Input data pattern(共4碼) (ex: 55AA + enter) :   "],["i","hex"],["o","\n Show per page program time? (default=yes)(ex: enter=yes, number(1~F)=NO) :   "],["i","hex"],["o","\n To use time-out(bypass 05/SR) ? (default=no) (ex: enter=no,  3 = 3ms) :   "],["i","dec"],["o","\n Verify data after each page program? (default=no) (ex: enter=no, 2=yes) :   "],["i","hex"],["o","\n Page-by-page pgm from  to  with  pattern.\n   "],["o","\n Page-by-page pgm from  to  with SDRAM pattern.\n   "],["o","\n + this is >=256Mb and 使用4-byte mode"],["o","\n + this is >=256Mb and 不使用4-byte mode"],["o","\n + Verify each page after program"],["i","confirm"],["o","\n --- enter 4 byte mode\t---"],["o","\n (Start->Stop) program (Addr=), t=  us. (< 3 ms)"],["o","\n Verify fail.(Addr=, SPI=, Key-in=) ***"],["o","\n --- exit 4 byte mode\t---"],["i","pause"]]},"5":{"key":"5","steps":[["o","\n Input Security-register Address (ex: 001000 + enter) :   "],["i","hex"],["o","\n -------------Security data---------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------"],["o","\n Security Page sum = , (all page FF should be = )"],["o","\n Security-register erase ?(y=erase, n=準備Program)"],["i","confirm"],["o","\n Security-register Erase is on going, please wait ...\n"],["o","\n\n Security() erase ok, time =  msec."],["o","\n Security() sum = , (all FF should be = )"],["o","\n Input Secsi Address (ex: 001000 + enter) : "],["i","hex"],["o","\n How many bytes to program(Max=256=default) (ex: 256 + enter) : "],["i","dec"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Please input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) :   "],["i","hex"],["o","\n program  bytes to Secsi-Addr() with data()"],["o","\n program  bytes to Secsi-Addr() with data from SDRAM"],["i","confirm"],["o","\n -------------Security data---------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------"],["o","\n Security Page sum = , (all page FF should be = )"],["o","\n Security program ok(Addr=), time =  usec"],["i","pause"]]},"6":{"key":"6","steps":[["o","\n Please input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n How many bytes to Quad-program(Max=256=預設)(ex:256+enter): "],["i","dec"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Please input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n Quad program  bytes to Addr() with data()"],["o","\n Quad program  bytes to Addr() with data from SDRAM"],["i","confirm"],["o","\n -----------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------"],["o","\n Page checksum = , (all page FF = )"],["o","\n Quad-pgm  bytes to (Addr=), time =  usec. (<3 ms )"],["i","pause"]]},"7":{"key":"7","steps":[["o","\n Please erase before program (請先自行erase flash) !!!\n "],["i","confirm"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Input data pattern(共4碼) (ex: 55AA + enter) : "],["i","hex"],["o","\n How many pages to Quad-program? (All chip=  pages)(ex:3+enter): "],["i","dec"],["o","\n Show page program time? (預設=秀時間)(ex: enter=預設, number(1~F)=NO) : "],["i","hex"],["o","\n Use time-out(bypass 05/SR)? (預設=不使用time-out) (ex: enter=預設, 3=3ms) : "],["i","dec"],["o","\n Quad-Program  pages with 05/SR-polling"],["o","\n Quad-Program  pages with time-out=  ms"],["i","confirm"],["o","\n"],["o","\n"],["o","\n (Quad:32h) Page program is on going, wait.... \n "],["o","\nQuad-Page program (Addr=), time =  usec. (<3ms)"],["o","\n Data vefiry fail.(SPI=, Key-in=) ***"],["i","pause"]]},"8":{"key":"8","steps":[["o","\n *** 建議預先寫入All 00 ***"],["i","confirm"],["o","\n Select data from (1) user key-in(預設), (2) SDRAM : "],["i","select"],["o","\n Input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n Input start block Address (預設=0):\n"],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) :   "],["i","hex"],["o","\n選擇測試Range: (1) 8Mb, (2) 16Mb, (3) 32Mb, (4) All :\n "],["i","select"],["o","\n 請輸入要比對值(預設=00),(ex:FF+enter):\n"],["i","hex"],["o","\nHow many cycles to test program-disturb(1by1)? (ex:10+enter):\n"],["i","dec"],["o","\n Use 預設CLK (10MHz)? (ex: enter=10MHz, 數字(1~F)=NO) \n"],["i","hex"],["o","\n (MHz) 64K Program disturb scan (1-by-1)"],["o","\n 要比對值=, run-cycle="],["o","\n Range= - "],["o","\n To program with key-in data()"],["o","\n To program with data from LP56-SDRAM"],["i","confirm"],["o","\n 64K Program disturb scan 1-by-1 is on going....\n"],["o","\n\n(mhi=) 64K() erase ok, time=  msec."],["o","\n Data vefiry fail.(SPI=, Key-in=) ***"],["i","pause"]]},"9":{"key":"9","steps":[["o","\n Please input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n How many bytes to Quad-program(Max=256=預設)(ex:256+enter): "],["i","dec"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Please input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n Quad program  bytes to Addr() with data()"],["o","\n Quad program  bytes to Addr() with data from SDRAM"],["i","confirm"],["o","\nPage program (Addr=), time =  usec. "],["o","\n -----------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------"],["o","\n Page checksum = , (all page FF = )"],["o","\n Quad-pgm  bytes to (Addr=), time =  usec. (<3 ms )"],["i","pause"]]},"a":{"key":"a","steps":[["o","\n Please erase before QPI-program (請先自行erase flash) !!!\n "],["i","confirm"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Input data pattern(共4碼) (ex: 55AA + enter) : "],["i","hex"],["o","\n How many pages to program ? (All chip=  pages) (ex: 00+enter): "],["i","dec"],["o","\n Show QPI-page program time? (預設=秀時間)(ex: enter=預設, number(1~F)=NO) : "],["i","hex"],["o","\n Use time-out(bypass 05/SR) ? (預設=不使用time-out) (ex:enter=預設,3= 3ms) : "],["i","dec"],["o","\n QPI-Program  pages with 05/SR-polling"],["o","\n QPI-Program  pages with time-out=  ms"],["i","confirm"],["o","\n"],["o","\n"],["o","\n QPI-Page program is on going, please wait.... \n   "],["o","\nQPI-Page program (Addr=), time =  usec. ( < 3 ms )"],["o","\n Data vefiry fail.(SPI=, Key-in=) ***"],["i","pause"]]},"b":{"key":"b","steps":[["o","\n (0)1 page pgm with user defined command differnt byte length "],["o","\n (1)1 page pgm with user defined command differnt byte length record each Tpp"],["i","dec"],["o","\n Input program command (ex: 02 + enter) : "],["i","hex"],["o","\n Input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n How many Address byte (ex: 3 + enter) : "],["i","dec"],["o","\n How many bytes to pgm at a time(256=default) (ex: 256 + enter) : "],["i","dec"],["o","\n How many times to pgm sequentially (ex: 1 + enter) : "],["i","dec"],["o","\n Select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Please input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n  To program  bytes to Addr() with data()"],["o","\n  To program  bytes to Addr() with data from SDRAM"],["o","\n + Cycle(mh_temp2)=  "],["i","confirm"],["o","\n (03 read)-------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------"],["o","\n Page checksum = , (all page FF = )"],["o","\n program  bytes to (Addr=), time =  usec. ( < 3 ms )"],["o","\n Input program command (ex: 02 + enter) : "],["i","hex"],["o","\n Input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n How many Address byte (ex: 3 + enter) : "],["i","dec"],["o","\n How many bytes to pgm at a time(256=default) (ex: 256 + enter) : "],["i","dec"],["o","\n How many times to pgm sequentially (ex: 1 + enter) : "],["i","dec"],["o","\n How many times to print information (ex: 1 + enter) : "],["i","dec"],["o","\n Show 1 page data information? (0=show, 1=不show def=0)"],["i","dec"],["o","\n Select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Please input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n  To program  bytes to Addr() with data()"],["o","\n  To program  bytes to Addr() with data from SDRAM"],["o","\n + Cycle(mh_temp2)=  "],["o","\n  times cycling print information"],["i","confirm"],["o","\n (03 read)-------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------"],["o","\n Page checksum = , (all page FF = )"],["o","\n i= program  bytes to (Addr=), time =  usec. ( < 3 ms )"],["i","pause"]]},"c":{"key":"c","steps":[["o","\n Input Addr(4-byte) (ex: 00001000 + enter) :   "],["i","hex"],["o","\n How many bytes to Quad-program(Max=256=預設)(ex:256+enter): "],["i","dec"],["o","\n Please select data from  (1) user key-in, (2) SDRAM : "],["i","select"],["o","\n Please input data pattern (ex: 55AA + enter) : "],["i","hex"],["o","\n *** To use SDRAM data can not be from Odd address() ***"],["o","\n Please Re-input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n Quad program  bytes to Addr() with data()"],["o","\n Quad program  bytes to Addr() with data from SDRAM"],["i","confirm"],["o","\n Quad-pgm  bytes to (Addr=), time =  usec. (<3 ms )"],["i","pause"]]}}}},"4":{"key":"4","steps":[["o","\n選擇CLK: (0) 100MHz, (1) 50MHz, (2) 33MHz, (3) 25MHz, (4)自定頻率:\n "],["o","\n選擇CLK: (1) 75MHz, (2) 25MHz, (3) 3 MHz, (4)自定頻率 : \n "],["i","select"],["o","\n Your choice = 100 MHz  \n"],["o","\n *** 使用100MHz, 須設定Vcc大於2V *** \n"],["i","confirm"],["o","\n Your choice = 50 MHz  \n"],["o","\n Your choice = 75 MHz  \n"],["i","confirm"],["o","\n Your choice = 33 MHz  \n"],["o","\n Your choice = 25 MHz  \n"],["i","confirm"],["o","\n Your choice = 25 MHz  \n"],["o","\n Your choice = 3 MHz  \n"],["i","confirm"],["o","\n Input CLK divider (100MHz/(N+1)), N=0,1,2,3..) (ex:(4MHz: N=24) 24 + enter) :   \n "],["o","\n Input CLK divider (75MHz/(N+1)), N=0,1,2,3..) (ex:(38MHz: N=1) 1 + enter) :   \n "],["i","dec"],["o","\n You set CLK=  MHz. \n"],["o","\n You set CLK=  MHz. \n"],["i","confirm"],["i","pause"]]},"5":{"key":"5","steps":[["o","\n To use 預設 CLK (10MHz) ? (ex: enter = 10MHz, number(1~F)=NO) \n "],["i","hex"],["o","\n 是否要降頻run erase? 預設25MHz(ex: enter=是; 數字1~F=否): "],["i","hex"],["o","\nSelect (1)不預先寫入Data(預設), (2)要預先寫入Data: \n "],["i","select"],["o","\n Please select data from  (1) user key-in, (2) SDRAM :   "],["i","select"],["o","\n Input data pattern(共4碼) (ex: 55AA + enter) :   "],["i","hex"],["o","\n How many pages to program ? (All chip=  pages) (ex: 00 + enter) :   "],["o","\n Show page program time? (預設=秀時間)(ex: enter=預設, number(1~F)=NO) :   "],["o","\n Use time-out(bypass 05/SR) ? (預設=不使用time-out) (ex: enter=預設,  3 = 3ms) :   "],["o","\n Program  pages with 05/SR-polling"],["o","\n Program  pages with time-out=  ms"],["i","confirm"],["o","\n"],["o","\n"],["o","\n Page program is on going, please wait.... \n   "],["o","\n Page program (Addr=), time =  usec. ( < 3 ms )"],["o","\n (依序)Chip checksum= , (all FF should be = )"],["o","\n"],["i","pause"]]},"6":{"key":"6","steps":[["o","\n Please select:  "],["o","\n(1) Write SR1 only    (只寫一組)           :    "],["o","\n(2) Write SR1 and SR2 (兩組都寫)(by 06/50) :    "],["o","\n(3) Write SR3         (只寫一組)           :    "],["o","\n(4) Just send 0xFF    (只做Reset)          :    "],["o","\n(5) Write/Read EAR    (by C5/C8)           :    "],["o","\n(6) Read EAR          (by C8   )           :    "],["o","\n(7) Just send 6699    (Reset)              :    "],["o","\n(8) Read/Write 一組SR (自設command)        :    "],["o","\n(9) Read/Write ECC                   :    "],["o","\n(A) Write SR2 only    (只寫一組)           :    "],["o","\n(B) Global Lock/Unlock (98h)               :    "],["o","\n(C) Auto Range Protect (CMP optional)      :    "],["o","\n(D) Range Protection (WPS/CMP/BP optional)      :    "],["o","\n"],["i","select"],["o","\n Please input SR1 (ex: 04 + enter) : "],["i","hex"],["o","\n After Write SR :(0)05 polling(def)  "],["o","\n                 (1)wait time+斷電 : "],["i","dec"],["o","\n Input wait time(us) (ex: 10+enter): "],["i","dec"],["o","\n\n You input SR1 =  "],["o","\n + After Write SR : 05 polling(def)"],["o","\n + After Write SR : wait time  us + 斷電"],["i","confirm"],["o","\n\n Write SR1-only ok, t= msec.(< 10 ms)(t=1.8us X )"],["o","\n\n Write SR1-only ok, t= usec."],["o","\n\n Write SR1-only, wait time  us + power down."],["i","pause"]]},"7":{"key":"7","steps":[["o","\n Please select:  "],["o","\n(1) Read single page and cksum(0B/03/13):"],["o","\n(2) Read block(64K) checksum 1 by 1   :  "],["o","\n(3) Read sector(4K) checksum 1 by 1   : *"],["o","\n(4) Read Chip checksum                :  "],["o","\n(5) Read all Chip to SDRAM(0B/03)(依序): "],["o","\n(6) DTR Read page/chip and cksum(0D)  :  "],["o","\n(7) Read SFDP (5A)                    :  "],["o","\n(8) 1-cmd + addr(0~4)+ read (萬用程式):  "],["o","\n(9) Any single command (ex:B9)        :  "],["o","\n(a) 1-cmd + 1-byte read               :  "],["o","\n(b) 4-byte Read single page(0C)       :  "],["o","\n(c) 與LP56 DRAM 比對(0B/03)(亂數)     : "],["o","\n(d) Calculate Checksum(9Dh)    :  "],["o","\n(e) Read Checksum (9Ch)        :  "],["o","\n"],["i","select"],["o","\n 要改變read command嗎(預設=0B)? (y) YES, (n) no : "],["i","confirm"],["o","\n Input read command (ex: 03 + enter) : "],["i","hex"],["o","\n 要送8 dummy? (y)Yes, (no) no : (default=no)"],["i","confirm"],["o","\n\n Read-command =  "],["o","\n 發送8 dummy"],["o","\n Input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n\n You input Address =  "],["o","\nInput spisize (預設256 for 4B mode)(1 for 3B mode)(ex:256+enter) : "],["i","dec"],["o","\n\n You input spisize =  "],["i","confirm"],["o","\n -----------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------\n"],["o","\n Page sum = , (all page FF should be = )"],["i","pause"]]},"8":{"key":"8","steps":[["o","\n To use 預設 CLK (10MHz) ? (ex: enter = 10MHz, number(1~F)=NO) \n "],["i","hex"],["o","\n 是否要降頻run cycling? 預設25MHz(ex: enter=是; 數字1~F=否): "],["i","hex"],["o","\n Please select:  "],["o","\n(1) Block(64K) erase+ pgm(CB/CBB) cycling wi/LP56-RAM(3B/4B): "],["o","\n(2) sector(4K) erase+ pgm(CB/CBB) cycling wi/LP56-RAM(3B/4B): "],["o","\n(3) Read chip-checksum cycling (by 0B / 03): "],["o","\n(4) Read chip-checksum cycling (by user defined-cmd): *   "],["o","\n(5) chip-erase/program cycling :  "],["o","\n(6) 1-Page-program cycling / 2-page pgm cycling(宏益) :   "],["o","\n(7) QPI-0C cycling (只在Wrap Length內cycling) :   "],["o","\n(8) Parallel自選sec(128K) erase+program CB/CBB cycling+ Vt: "],["o","\n(9) Random length program (whole-chip) cycling :  "],["o","\n(a) Parallel-256Mb, Read chip-checksum cycling (by 0Bh):    "],["o","\n(b) UID + Power-ON-OFF cycling(宏益) :   "],["o","\n(c) Block(32K) erase+ pgm(CB/CBB) cycling wi/LP56-RAM(3B/4B): "],["o","\n(d) Write SR1 cycling 0x00->0xFC "],["o","\n"],["i","select"],["o","\n How many cycles to erase-program ?  (ex: 100 + enter) :   "],["i","dec"],["o","\n"],["o","\n"],["o","\n 輸入欲cycling的Block位址 (ex:+enter; 數字1~F=Exit)(enter=自動加Addr) : \n "],["o","\n 輸入欲cycling的Block位址 (ex:+enter; 數字1~F=Exit)(enter=自動加Addr) : \n "],["i","hex"],["o","\n your input Block位址 = "],["o","\n Please input Block-Address ? (ex: 010000 + enter) :   "],["i","hex"],["o","\n How many cycles to Show time (default=1) ?  (ex: 100 + enter) :   "],["i","dec"],["o","\n Select (1)要加做program, (2)不加做program, (default=1) :   "],["i","dec"],["o","\n Select (1)要加做Reverse-program, (2)不加做Reverse-program, (default=2) : "],["i","dec"],["o","\n Select (1)遇fail就跳出(預設), (2)遇fail不跳出 : "],["i","dec"],["o","\n Select:"],["o","\n (1) erase 1 block then program 1 block:"],["o","\n (2) 先erase所有指定的block, 再program所有指定的block:"],["o","\n "],["i","dec"],["o","\n Select:"],["o","\n (1)不檢查非cycling block是否0變1(預設):"],["o","\n (2)要檢查非cycling block是否0變1      :"],["o","\n "],["i","dec"],["o","\n"],["o","\n (MHz)To erase-program cycle= "],["o","\n +every  cycle to show time "],["o","\n +要加做program (ex: checkboard) "],["o","\n +不加做program "],["o","\n +要加做Reverse-program (ex: checkboard-bar) "],["o","\n +不加做Reverse-program "],["o","\n +遇fail就跳出 "],["o","\n +遇fail不跳出 "],["o","\n +以下為欲cycling 的 Block Address:"],["o","\n Address  =  "],["o","\n +不檢查非cycling block是否0變1"],["o","\n +要檢查非cycling block是否0變1"],["o","\n +使用 4-byte mode"],["o","\n +使用 3-byte mode"],["i","confirm"],["o","\n 64K-Erase is on going ....."],["o","\n j=, Block erase OK (Addr=), t=  msec. "],["o","\n j=, Block erase OK (Addr=), t=  msec. "],["o","\n j=, block(), checksum = , (all FF should= ) ****"],["o","\n j=, block(), checksum = , (all FF should= ) ****"],["o","\n 按any Key繼續cycling "],["i","pause"]]},"9":{"key":"9","steps":[["o","\n Please select:  "],["o","\n(1) (BB) Dual I/O read single page and checksum : "],["o","\n(2) (3B) Dual read single page and checksum : "],["o","\n(3) (BD) (DTR) Dual read single page and checksum : "],["o","\n(4) (3B) Dual read all Chip to SDRAM : "],["i","select"],["o","\n Please input Address (ex: 001000 + enter) :   "],["i","hex"],["o","\n\n You input Address =  "],["o","\n Duad I/O read (BB) :"],["o","\n -----------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------\n"],["o","\n (BB) Page checksum = , (all FF should be = )"],["i","pause"]]},"a":{"key":"a","steps":[["o","\n Please select:  "],["o","\n(1) Vcc scan for Erase  :     "],["o","\n(2) Vcc scan for Program (incleded 64K-erase)  : *    "],["o","\n(3) Vcc scan for Read ID  :     "],["o","\n(4) Vcc scan for Read chip checksum  :  "],["o","\n"],["i","select"],["o","\n Please select:  "],["o","\n(1) Vcc scan for Chip Erase  :     "],["o","\n(2) Vcc scan for single 64K-Erase  :     "],["o","\n(3) Vcc scan for single 32K-Erase  :     "],["o","\n(4) Vcc scan for single  4K-Erase  :     "],["o","\n(5) Vcc scan for 64K-Erase 1-by-1  :     "],["o","\n(6) Vcc scan for 32K-Erase 1-by-1  :     "],["o","\n(7) Vcc scan for  4K-Erase 1-by-1  :     "],["o","\n"],["i","select"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n Chip erase with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Erase is on going, please wait ...\n"],["o","\n Vcc=, Chip erase ok, time =  msec."],["o","\n Vcc=, Chip erase ok, time =  msec."],["o","\n Input 64K block address (default=0) (ex: 010000 + enter) :   "],["i","hex"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n 64K block() erase with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Erase is on going, please wait ...\n"],["o","\n Vcc=, 64K block() erase ok, time =  msec."],["o","\n Vcc=, 64K block() checksum = , (all FF should be = ) ********"],["o","\n Vcc=, 64K block() erase ok, time =  msec."],["o","\n Vcc=, 64K block() checksum = , (all FF should be = ) ********"],["o","\n Input 32K half address (default=0) (ex: 008000 + enter) :   "],["i","hex"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n 32K half() erase with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Erase is on going, please wait ...\n"],["o","\n Vcc=, 32K half() erase ok, time =  msec."],["o","\n Vcc=, 32K half() checksum = , (all FF should be = )"],["o","\n Vcc=, 32K half() erase ok, time =  msec."],["o","\n Vcc=, 32K half() checksum = , (all FF should be = ) ********"],["o","\n Input 4K sector address (default=0) (ex: 001000 + enter) :   "],["i","hex"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n 4K sector() erase with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Erase is on going, please wait ...\n"],["o","\n Vcc=, 4K sector() erase ok, time =  msec."],["o","\n Vcc=, 4K sector() checksum = , (all FF should be = ) ********"],["o","\n Vcc=, 4K sector() erase ok, time =  msec."],["o","\n Vcc=, 4K sector() checksum = , (all FF should be = ) ********"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n 64K erase 1-by-1 with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Erase is on going, please wait ...\n"],["o","\n Vcc=, 64K block() erase ok, time =  msec."],["o","\n Vcc=, 64K block() checksum = , (all FF should be = ) ********"],["o","\n Vcc=, 64K block() erase ok, time =  msec."],["o","\n Vcc=, 64K block() checksum = , (all FF should be = ) ********"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n 32K erase 1-by-1 with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Erase is on going, please wait ...\n"],["o","\n Vcc=, 32K half() erase ok, time =  msec."],["o","\n Vcc=, 32K half() checksum = , (all FF should be = ) ********"],["o","\n Vcc=, 32K half() erase ok, time =  msec."],["o","\n Vcc=, 32K half() checksum = , (all FF should be = ) ********"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n 4K erase 1-by-1 with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Erase is on going, please wait ...\n"],["o","\n Vcc=, 4K sector() erase ok, time =  msec."],["o","\n Vcc=, 4K sector() checksum = , (all FF should be = ) ********"],["o","\n Vcc=, 4K sector() erase ok, time =  msec."],["o","\n Vcc=, 4K sector() checksum = , (all FF should be = ) ********"],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.1V) (ex: (0.1V=) 10 + enter) :   "],["i","dec"],["o","\n\n Read ID with Vcc (x10mV) from  to , step= "],["i","confirm"],["o","\n Read ID is on going, please wait ...\n"],["o","\n Vcc=, (90) MID = , DID = "],["o","\n Vcc=, (9F) MID = , JID = "],["o","\n Vcc=, (AB) DID = "],["o","\n ----------------------------"],["o","\n Dual read:"],["o","\n Vcc=, (92) MID = , DID = "],["o","\n ----------------------------"],["o","\n Qual read:"],["o","\n Vcc=, (94) MID = , DID = "],["o","\n Vcc=, (90) MID = , DID = "],["o","\n Vcc=, (9F) MID = , JID = "],["o","\n Vcc=, (AB) DID = "],["o","\n ----------------------------"],["o","\n Dual read:"],["o","\n Vcc=, (92) MID = , DID = "],["o","\n ----------------------------"],["o","\n Qual read:"],["o","\n Vcc=, (94) MID = , DID = "],["o","\n Input START Vcc ? (x10mV)(default=2.7V) (ex: (2.7V=) 270 + enter) :   "],["i","dec"],["o","\n Input STOP Vcc  ? (x10mV)(default=3.6V) (ex: (3.6V=) 360 + enter) :   "],["i","dec"],["o","\n Input Vcc step ? (x10mV)(default=0.3V) (ex: (0.3V=) 30 + enter) :   "],["i","dec"],["o","\nSelect read command: (1) 03h, (2) 0Bh, (3) 3Bh :  "],["i","select"],["o","\n\n (03)Read chip cksum with Vcc from  to , step=(x10mV) "],["o","\n\n (0B)Read chip cksum with Vcc from  to , step=(x10mV) "],["o","\n\n (3B)Read chip cksum with Vcc from  to , step=(x10mV) "],["i","confirm"],["o","\n Read chip checksum is on going, please wait ...\n"],["o","\n(03)(Vcc=) Chip cksum= , (all FF= ) ****"],["o","\n(03)(Vcc=) Chip cksum= , (all FF= ) "],["o","\n(0B)(Vcc=) Chip cksum= , (all FF= ) ****"],["o","\n(0B)(Vcc=) Chip cksum= , (all FF= ) "],["o","\n(3B)(Vcc=) Chip cksum= , (all FF= ) ****"],["o","\n(3B)(Vcc=) Chip cksum= , (all FF= ) "],["o","\n(03)(Vcc=) Chip cksum= , (all FF= ) ****"],["o","\n(03)(Vcc=) Chip cksum= , (all FF= ) "],["o","\n(0B)(Vcc=) Chip cksum= , (all FF= ) ****"],["o","\n(0B)(Vcc=) Chip cksum= , (all FF= ) "],["o","\n(3B)(Vcc=) Chip cksum= , (all FF= ) ****"],["o","\n(3B)(Vcc=) Chip cksum= , (all FF= ) "],["i","pause"]]},"b":{"key":"b","steps":[["o","\n Please select:  "],["o","\n(0) (set wrap)77                                     :"],["o","\n(1) (Quad-I/O)EB: Read single page                   :"],["o","\n(2) (Quad-I/O)EB: Verify whole chip with SDRAM/Key-in:"],["o","\n(3) (Quad) 6B: Read single page                      :"],["o","\n(4) (DTR)(Quad-I/O)ED: Read single page              :"],["o","\n(5) (0x94): Quad Read ID                             :"],["o","\n(6) (Quad-I/O)EB: Read all Chip to SDRAM             :"],["o","\n(7) (Quad-I/O)EB: Cycling with SDRAM/Key-in          :"],["o","\n(8) (Quad-I/O)EB: Cycling with address=2             :"],["o","\n(9) (Quad-I/O)EB: Fast Read Quad with read bypass mode"],["o","\n(a) (Quad-I/O)EB: Fast Read Quad with read bypass mode with WEAR"],["o","\n"],["i","select"],["o","\n請輸入set burst with wrap cmd (ex:77 + enter) :   "],["i","hex"],["o","\n\n You input wrap cmd =  "],["o","\n請輸入dummy address (ex:112233 + enter) :   "],["i","hex"],["o","\n\n You input dummy Addr =  "],["o","\n選擇Wrap bits(W7-0):"],["o","\n(1) (W7-0)=0x00 (wrap 8  bytes)   :"],["o","\n(2) (W7-0)=0x20 (wrap 16 bytes)   :"],["o","\n(3) (W7-0)=0x40 (wrap 32 bytes)   :"],["o","\n(4) (W7-0)=0x60 (wrap 64 bytes)   :"],["o","\n(5) (W7-0)=0x01 (exit wrap around):"],["o","\n(6) (W7-0)=自行輸入               :"],["i","select"],["o","\n請輸入(W7-0) (ex:10 + enter) :   "],["i","hex"],["o","\n\n You input (W7-0) =  "],["o","\n You will send:   "],["o","\n Wrap cmd   = "],["o","\n Dummy addr = "],["o","\n (W7-0)     = "],["o","\n Wrap byte  = "],["i","confirm"],["o","\n Send  +  +  ok."],["i","pause"]]},"c":{"key":"c","steps":[["o","\n選擇 system-CLK delay: (1) 2-CK, (2) 3-CK, (3) 4-CK, (4)自定delay:\n "],["i","select"],["o","\n Your choice = delay 2-CK  \n"],["i","confirm"],["o","\n Your choice = delay 3-CK  \n"],["i","confirm"],["o","\n Your choice = delay 4-CK  \n"],["i","confirm"],["o","\n Input delay CLK  (ex: 5 + enter) :   \n "],["i","hex"],["o","\n You set delay CLK=  CK. \n"],["i","confirm"],["i","pause"]]},"d":{"key":"d","steps":[["o","\n Please select:  "],["o","\n(0) QPI-90-9F: Read ID, SR  :    "],["o","\n(1) QPI-0B: Read single page:    "],["o","\n(2) QPI-0C: Read single page:    "],["o","\n(3) QPI-0C: Verify whole chip with SDRAM/Key-in:     "],["o","\n(4) QPI-0B: Verify whole chip with SDRAM/Key-in:     "],["o","\n(5) (DTR) QPI-ED: Read single page:    "],["o","\n(6) QPI-FF: send 0x38 + 0xFF:    "],["o","\n(7) QPI+66-99+(SPI/QPI)ID for Peinan           :    "],["o","\n(8) QPI+66+QPI_ID+99+(SPI/QPI)ID for Peinan    :    "],["o","\n(9) QPI+06+C5+01+05 read data    :    "],["o","\n"],["i","select"],["o","\n (QPI-90) MID = , DID = "],["o","\n(QPI-9F) MID = , JID = "],["o","\n (QPI-AB) DID = "],["o","\n (QPI-05) SR1 = "],["o","\n (QPI-35) SR2 = "],["o","\n (QPI-94) MID = , DID = "],["o","\n 額外的 0 ~ 15 bytes:  "],["o"," "],["o","\n 額外的16 ~ 31 bytes:  "],["o"," "],["o","\n"],["i","pause"]]},"e":{"key":"e","steps":[["o","\n Please input Address (ex: 001000 + enter) :   "],["i","hex"],["o","\n -----------------------------------------------------\n"],["o","\n LP-56 SDRAM data :\n"],["o","\n"],["o","  "],["o","\n -----------------------------------------------------\n"],["i","pause"]]},"f":{"key":"f","steps":[["o","\n**** 請搭配使用POR測試板 ******"],["o","\n*                             *"],["o","\n*    J4 connect to down       *"],["o","\n*    S2-8 set to OFF          *"],["o","\n*    J3 connect to VD         *"],["o","\n*    J2 connect to VD         *"],["o","\n*******************************\n"],["o","\n Please select:  "],["o","\n(1) tVSL measure (POR to 1st 05h):  "],["o","\n(2) tVSL measure (POR to 1st-read (0Bh)):  "],["o","\n(3) tVSL measure (POR to 1st 06+05h):  "],["o","\n(4) tVSL measure (POR to 1st-write (06+02+05+0Bh)):  "],["o","\n(5) Vcc dip for POR (1V->3.3V) : "],["o","\n(6) Vcc slew for POR (36ns->23ms) : "],["o","\n(7) Erase power-down scan : "],["o","\n(8) Program power-down scan(Hitachi): "],["o","\n(9) Write-SR power-down scan : "],["o","\n(A) 手動單點測試POR : "],["o","\n(B) Low Vcc protection Margin(Hitachi): "],["o","\n(C) 32K-erase power-dip scan 1by1 (CC01): "],["o","\n"],["i","select"],["o","\n Input start time (us)(預設=3us):\n"],["i","dec"],["o","\n Input stop time (us)(預設=20us):\n"],["i","dec"],["o","\n Use 預設CLK (10MHz)? (ex: enter=10MHz, 數字(1~F)=NO) \n "],["i","hex"],["o","\n 請輸入預期的SR值(預設=00),(ex:04+enter):\n"],["i","hex"],["o","\n (MHz) POR to 1st-read-SR (預期的SR值=)"],["i","confirm"],["o","\n tVSL measure (POR to 1st 05h) is on going\n"],["o","\n Turn ON flash Vcc ok"],["o","\n Turn OFF flash Vcc OK."],["o","\n set CS,CK,WP,DI,HD,DO as in-pin ok"],["o","\n Turn ON flash Vcc ok for 05"],["i","pause"]]},"g":{"key":"g","steps":[["o","\n FA special has been removed."],["i","pause"]]},"h":{"key":"h","steps":[["o","\n*** 0.13產品(GAGxxx)不可於LP56進Test-mode,會燒毀 ***\n"],["o","\n 要繼續嗎 ?\n"],["i","confirm"],["o","\n (請用小寫字母) Please select:  "],["o","\n (0) add cmd before chip erase+ poll/timeout[楊金綾] : "],["o","\n (1) Measure main cell current [編號:23]      : "],["o","\n (2) Leaky Row/all-Row current [編號:20/21]   : "],["o","\n (3) BC, Skip Pre-P,ER,Pos-P,Re-F  [編號:39]      : "],["o","\n (4) Option bits recall+read   [編號:10.1/9]  : "],["o","\n (5) Option bits Erase+Program [編號:6/7]     : "],["o","\n (6) Status Register Unlock    [編號:56]      : "],["o","\n (7) Stress Mode               [編號:52/26/27]: "],["o","\n (8) One pulse Mode(Array/RBLK)[編號:15/19]   : "],["o","\n (9) CAM bit read/erase/pgm    [編號:35/31/32]: "],["o","\n (a) Single BL leaky Column    [編號:47/51]   : "],["o","\n (b) EV/PV (Verify Opt cell)   [編號:11 ]     : "],["o","\n (c) Recall all Fuse(不斷電)   [編號:10 ]     : "],["o","\n (d) Measure VPPI              [編號:24/25]   : "],["o","\n (e) 1pulse bit-by-bit post PGM[編號:18.1]   : "],["o","\n (f) [F58S] Opt bits Read+Erase+Pgm  [編號:6/7(巫育麟)] : "],["o","\n (g) [F58S] Option bits Erase        [編號:6/7(巫育麟)] : "],["o","\n (h) [F58S] CAM bit read/erase/pgm   [編號:35/31/32(巫育麟)]: "],["o","\n (i) Verify OPT[31:0] & SR           [編號:11(瑋琦)]: "],["o","\n (j) [1A,8C] Opt bits Read       [編號:10/7.3(彭姊)] : "],["o","\n (k) [1A,8C] Option bits Erase   [編號:10/7.3(彭姊)] : "],["o","\n (l) [1A,8C] Option bits Program [編號:10/7.3(彭姊)] : "],["o","\n (m) [EAG077 stack die] Option bits Erase+Program    : "],["o","\n (n) [AAG095 IBLK] Option bits Erase+Program    : "],["o","\n"],["i","select"],["o","\n add command before chip erase ? (ex: CC) (ex: 空白+enter= 不加cmd) : "],["i","hex"],["o","\n Use time-out(bypass 05/SR) ? (預設=不使用time-out) (ex:enter=預設,3= 3ms) : "],["i","dec"],["o","\n Chip erase with 05/SR-polling"],["o","\n Chip erase with time-out=  ms"],["o","\n 使用預設CLK (20MHz) ? (ex: enter = 20MHz, 數字(1~F)=NO) : "],["i","hex"],["o","\n (MHz) To add  before chip-erase "],["o","\n (MHz) No add cmd before chip-erase "],["i","confirm"],["o","\n"],["o","\n Chip Erase is on going, wait ...\n"],["o","\n chip erase ok, time =  msec."],["o","\n chip erase ok, time =  usec."],["o","\n mhi=, wait time =  ms X  =  ms, still not ready"],["i","pause"]]},"i":{"key":"i","steps":[["o","\nSelect (1)加入註解(add mark), (2)取消註解(remove mark): \n "],["i","select"],["o","\n Input your mark(最多30字元):"],["o","\n 取消註解(remove mark) OK"],["i","pause"]]},"j":{"key":"j","steps":[["o","\n Please select:  "],["o","\n(1) 58nm一次掃4個block(0-3) Vt       [提案:2012.7.13巫育麟-Run 100顆 Vt]: "],["o","\n(2) Skip mode+Vt一次掃2個block(自訂) [提案:2012.7.12游俊昇-Well觀察    ]: "],["o","\n(3) Leaky-ALL/Row for SMIC           [提案:2012.7.19邱彥儒-MAG041 Leak ]: "],["o","\n(4) Read/Erase/Program (whole chip)  [提案:2012.10.29彭月鶯-RAG039(64FW)]: "],["o","\n(5) For金綾: Option bits Erase+Program: "],["o","\n(6) For素惠: Option bits Erase+Program [Pegatron 3 byte issue]: "],["o","\n(7) Option bits recall+read [Auto]: "],["o","\n(8) WL to BL leakage stress [AAG079]: "],["o","\n(9) Narrow PGM Vt [F58S]: "],["o","\n(a) ECC bit read: "],["o","\n(b) EMMI [EAG077]: "],["o","\n(c) SR cycling: "],["o","\n(d) Canon 4sector cycling"],["o","\n(e) erase + 6699h"],["o","\n(f) (SPI)(DTR)EDh read one page"],["o","\n"],["i","select"],["o","\n SR cycling Start, it will re-write SR to 00/00/00 "],["o","\n SR1 need cycling? "],["i","confirm"],["o","\n Please key in SR1 cycling value: "],["i","dec"],["o","\n SR2 need cycling? "],["i","confirm"],["o","\n Please key in SR2 cycling value: "],["i","dec"],["o","\n SR3 need cycling? "],["o","\n Please key in SR3 cycling value: "],["i","dec"],["o","\n How many SR cycling? "],["i","dec"],["o","\n "],["i","confirm"],["i","pause"]]},"k":{"key":"k","steps":[["o","\n Please select:  "],["o","\n(1) 固定時間長度(R1 only) : "],["o","\n(2) 亂數時間長度(R2 only) : "],["o","\n(3) 固定R1 + 亂數R2       : "],["i","select"],["o","\n Input Relay1步階時間長度1(ms)(預設=100 ms=enter) (ex:200+enter) : \n "],["i","dec"],["o","\n Input Relay1步階時間長度2(ms)(預設=1000 ms=enter) (ex:200+enter) : \n "],["i","dec"],["o","\n Input Relay1步階時間間距(ms)(預設=100 ms=enter) (ex:200+enter) : \n "],["i","dec"],["o","\n Input Relay2起始時間長度(ms)(預設=1000 ms=enter) (ex:2000+enter) : \n "],["i","dec"],["o","\n Input Relay2結束時間長度(ms)(預設=5000 ms=enter) (ex:2000+enter) : \n "],["i","dec"],["o","\n Input Relay1步階時間長度1(ms)(預設=100 ms=enter) (ex:200+enter) : \n "],["i","dec"],["o","\n Input Relay1步階時間長度2(ms)(預設=1000 ms=enter) (ex:200+enter) : \n "],["i","dec"],["o","\n Input Relay1步階時間間距(ms)(預設=100 ms=enter) (ex:200+enter) : \n "],["i","dec"],["o","\n Input Relay2起始時間長度(ms)(預設=1000 ms=enter) (ex:2000+enter) : \n "],["i","dec"],["o","\n Input Relay2結束時間長度(ms)(預設=5000 ms=enter) (ex:2000+enter) : \n "],["i","dec"]]},"l":{"key":"l","steps":[["o","\n Input Die-ID [ex:0=die_0(C2-00h), 1=die_1(C2-01h)], 2=die_2(C2-02h), 3=die_3(C2-03h) : "],["i","hex"],["o","\n\n You choose die_0(C2-00h)"],["o","\n\n You choose die_1(C2-01h)"],["o","\n\n You choose die_2(C2-02h)"],["o","\n\n You choose die_3(C2-03h)"],["o","\n\n You choose unknow die ! (mh_c1=)"],["i","confirm"],["o","\n\n choose die_0(C2-00h) ok, time =  us"],["o","\n\n choose die_1(C2-01h) ok, time =  us"],["o","\n\n choose die_2(C2-02h) ok, time =  us"],["o","\n\n choose die_3(C2-03h) ok, time =  us"],["o","\n\n Unknow die(C2-h) ok, time =  us"],["i","pause"]]},"v":{"key":"v","steps":[["o","\n Auto EFA flow has been removed."],["i","pause"]]},"p":{"key":"p","steps":[["o","\n Check lot ID, X/Y and slow  "],["o","\n "],["o","\n\n Auto RMA Initial flow(skip VT)  "],["o","\n "],["o","\n Input stack die (ex: 0 + enter) : "],["o","\n Input stack die (1)Die-0, (2)Die-1, (3)Die-2, (4)Die-3: \n"],["i","dec"],["o","\n stack die= "],["o","\n Input RMA sample no. (ex: 0 + enter) : "],["i","dec"],["o","\n "],["o","\n ######################################## "],["o","\n The RMA sample#  testing will start... "],["o","\n ######################################## "],["i","confirm"],["o","\n"],["o","\n @BEGIN@"],["o","\n -----------------------------------------------------"],["o","\n (90) MID = , DID = "],["o","\n -----------------------------------------------------"],["o","\n Dual read:"],["o","\n (92) MID = , DID = "],["o","\n -----------------------------------------------------"],["o","\n Qual read:"],["o","\n @READMIDSR@"],["o","\n -----------------------------------------------------"],["o","\n (90) MID = , DID = , (92) MID = , DID = , (94) MID = , DID = "],["o","\n (9F) MID = , JID = "],["o","\n (05) SR1 = , (35) SR2 = , (15) SR3 = "],["o","\n -----------------------------------------------------"],["o","\n @READMIDSR_END@"],["o","\n"],["o","\n @READUID@"],["o","\n SPI UID(4B) :"],["o","\n @READSFDP@"],["o","\n SPI SFDP(5A) :"],["o","\n -----------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," "],["o"," "],["o","\n -----------------------------------------------------"],["o","kk_value="],["o","\n UID[3]=(h), UID[4]=(h) )"],["o","\n -----------------------------------------------------"],["o","\n Lot ID: 00  Slot:   Location: (,),  "],["o","\n -----------------------------------------------------"],["o","\n --> ERROR !!! no product code "],["o","in to AAG095"],["o","in to FAG095"],["o","\n"],["o","\n @READOPTIONBITS@"],["o","\n Option bits : "],["o","\n -----------------------------------------------------"],["o","OPT_ADDR=0x"],["o","\n OPT1:    "],["o","\n OPT2:    "],["o","\n OPT3:    "],["o","\n IFR1:    "],["o","\n IFR2:    "],["o","\n IFR3:    "],["o","\n IFR4:    "],["o","\n UID1:    "],["o","\n UID2:    "],["o","\n OPT1: "],["o","\n OPT2: "],["o","\n IFR1: "],["o","\n IFR2: "],["o","\n IFR3: "],["o","\n IFR4: "],["o","\n UID1: "],["o","\n UID2: "],["o","   "],["o","\n OPT1: "],["o","\n OPT2: "],["o","\n OPT3: "],["o","\n IFR1: "],["o","\n IFR2: "],["o","\n IFR3: "],["o","\n UID1: "],["o","\n UID2: "],["o","   "],["o","\n OPT1: "],["o","\n OPT2: "],["o","\n OPT3: "],["o","\n IFR1: "],["o","\n IFR2: "],["o","\n IFR3: "],["o","\n UID1: "],["o","\n UID2: "],["o","   "],["o","\n Recall, TIFR0r, TIFR4r, TIFR3r: [31:24], [23:16], [15:8], [7:0]"],["o","\n -----------------------------------------------------------------"],["o","\n 1F,  ,  ,  :[OPT ]   "],["o","\n 1F,  ,CB,CA:[OPT2]   "],["o","\n 1F,E1,  ,  :[IFR1]   "],["o","\n 1F,E1,  ,CA:[IFR2]   "],["o","\n 1F,E1,CB,  :[IFR3]   "],["o","\n 1F,E1,CB,CA:[IFR4]   "],["o","\n 1F,  ,  ,CA:[UID1]   "],["o","\n 1F,  ,CB,  :[UID2]   "],["o","\n Recall, TIFR0r, TIFR4r, TIFR3r: [31:24], [23:16], [15:8], [7:0]"],["o","\n -----------------------------------------------------------------"],["o","\n 1F,  ,  ,  :[OPT1]   "],["o","\n 1F,  ,CB,CA:[OPT2]   "],["o","\n 1F,E1,  ,  :[OPT3]   "],["o","\n 1F,E1,  ,CA:[IFR1]   "],["o","\n 1F,E1,CB,  :[IFR2]   "],["o","\n 1F,E1,CB,CA:[IFR3]   "],["o","\n 1F,  ,  ,CA:[UID1]   "],["o","\n 1F,  ,CB,  :[UID2]   "],["o"," "],["o","1"],["o","0"],["o",", "],["o"," (, , , )"],["o","\n -----------------------------------------------------"],["o","\n"],["o","\n @REPAIRINFORMATIONR@"],["o","\n Repair information : "],["o","\n -----------------------------------------------------"],["o","\n CAM_Addr[], IO=, BL=0x("],["o","1"],["o","0"],["o","), ****** Repaired ******"],["o","\n -----------------------------------------------------"],["o","\n"],["o","\n @REPAIRINFORMATIONR@"],["o","\n Repair information : "],["o","\n -----------------------------------------------------"],["o","\n CAM_Addr[], IO=, BL=0x, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x, A8=, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x("],["o","1"],["o","0"],["o","), ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x, A8=, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x("],["o","1"],["o","0"],["o","), ****** Repaired ******"],["o","\n -----------------------------------------------------"],["o","\n"],["o","\n @REPAIRINFORMATIONR@"],["o","\n Repair information : "],["o","\n -----------------------------------------------------"],["o","\n CAM_Addr[], IO=, BL=0x, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x("],["o","1"],["o","0"],["o","), ****** Repaired ******"],["o","\n Addr=,[15..0]=[ "],["o","1"],["o","0"],["o"," , "],["o","1"],["o","0"],["o"," ](, )"],["o"," ****** Repaired ******"],["o","\n -----------------------------------------------------"],["o","\n -----------------------------------------------------------------"],["o","\n 1F,  ,  ,  ,CA: "],["o","\n 1F,  ,  ,CB,  : "],["o","\n 1F,  ,  ,CB,CA: "],["o","\n 1F,  ,E1,  ,  : "],["o","\n 1F,  ,E1,  ,CA: "],["o","\n 1F,1A,  ,  ,CA: "],["o","\n 1F,1A,  ,CB,  : "],["o","\n 1F,1A,  ,CB,CA: "],["o","\n 1F,1A,E1,  ,  : "],["o","\n 1F,1A,E1,  ,CA: "],["o"," "],["o","1"],["o","0"],["o",", "],["o"," (, , , )"],["o","\n"],["o","\n @REPAIRINFORMATIONR@"],["o","\n Repair information : "],["o","\n -----------------------------------------------------"],["o","\n CAM_Addr[], IO=, BL=0x, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x("],["o","1"],["o","0"],["o","), ****** Repaired ******"],["o","\n -----------------------------------------------------"],["o","\n CAM_count="],["o","\n RAA_CN="],["o","\n RAA_CN="],["o","\n Enable_CAMB="],["o","\n Enable_CAMB="],["o","\n ADD=, "],["o","\n ADD=, "],["o","\n ADD=, "],["o","\n"],["o","\n @REPAIRINFORMATIONR@"],["o","\n Repair information : "],["o","\n -----------------------------------------------------"],["o","\n CAM_Addr[], IO=, BL=0x, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x("],["o","1"],["o","0"],["o","), ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x, ****** Repaired ******"],["o","\n CAM_Addr[], IO=, BL=0x("],["o","1"],["o","0"],["o","), ****** Repaired ******"],["o","\n -----------------------------------------------------"],["o","\n\n ***** Ref-cell gate voltage ( x 10mV) too high,  abort ! ******"],["i","pause"]]},"q":{"key":"q","steps":[["o","\n\n please select again \n\n"],["o","\n\n exit tool \n\n"],["i","confirm"]]},"t":{"key":"t","steps":[["o","\n Please select:  "],["o","\n  **********Induvial protection**********"],["o","\n(1) Individual Block/Sector Lock(36h)"],["o","\n(2) Individual Block/Sector Un-lock(39h)"],["o","\n(3) Read Volatile Block/Sector Lock Bit(3Dh)"],["o","\n(4) Global Block/Sector Lock(7Eh)"],["o","\n(5) Global Block/Sector Un-Lock(98h)"],["o","\n"],["o","\n  **********Advanced VL/NV**********"],["o","\n -----VOLATILE STATUS-----"],["o","\n(6) Set/Write Volatile Status Register(E1h)"],["o","\n(7) Read Volatile Status Register(E0h)"],["o","\n"],["o","\n -----NON-VOLATILE STATUS-----"],["o","\n(8) Clear non-Volatile Status Register(E4h)"],["o","\n(9) Set /Write non-Volatile Status Register(E3h)"],["o","\n(a) Read non-Volatile Status Register(E2h)"],["o","\n"],["o","\n **********Password mode**********"],["o","\n(b) Write Non-Volatile Lock Status Register(LR) (2Ch)"],["o","\n(c) Read Non-Volatile Lock Status Register(LR) (45h)"],["o","\n(d) Password read (27h)"],["o","\n(e) Password write (28h)"],["o","\n(f) Password unlock (29h)"],["o","\n"],["i","select"],["o","\n 要改變command嗎(預設=36h)? (y) YES, (n) no : "],["i","confirm"],["o","\n Input command (ex: 03 + enter) : "],["i","hex"],["o","\n\n command =  "],["o","\n Input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n\n You input Address =  "],["i","confirm"],["o","\n -----------------------------------------------------\n"],["o","\n Individual Block/Sector Lock was done"],["i","pause"]]},"x":{"key":"x","steps":[["o","\n Please select:  "],["o","\n(1) Read Buffer(83h)"],["o","\n(2) Write Buffer(82h)"],["o","\n(3) Load Buffer(8Bh)"],["o","\n(4) Program Buffer(8Ah)"],["o","\n(5) Clear Buffer(81h)"],["o","\n"],["i","select"],["o","\n 要改變read command嗎(預設=83)? (y) YES, (n) no : "],["i","confirm"],["o","\n Input read command (ex: 03 + enter) : "],["i","hex"],["o","\n\n Read-command =  "],["o","\n 發送8 dummy"],["o","\n Input Address (ex: 001000 + enter) : "],["i","hex"],["o","\n\n You input Address =  "],["o","\nInput spisize (預設256 for 4B mode)(1 for 3B mode)(ex:256+enter) : "],["i","dec"],["o","\n\n You input spisize =  "],["i","confirm"],["o","\n -----------------------------------------------------\n"],["o","\n"],["o","\n"],["o"," : "],["o","  "],["o","\n -----------------------------------------------------\n"],["o","\n Page sum = , (all page FF should be = )"],["i","pause"]]},"s":{"key":"s","steps":[["o","\n mh_t1="],["o","\n mh_t2="],["o","\n input yy (ex: 13 + enter) :   "],["i","dec"],["o","\n input mm (ex: 01 + enter) :   "],["i","dec"],["o","\n input dd (ex: 31 + enter) :   "],["i","dec"],["o","\n\n *** 此機台尚未註冊,請聯絡PN10 KEN *** "],["o","\n\n *** 此機台超過期限,請聯絡PN10 KEN *** "],["o","\n\n *** 此機台尚未註冊+超過期限,請聯絡PN10 KEN *** "],["o","\n\n *** 此為黑名單機台,請聯絡PN10 KEN *** "],["i","pause"]]},"z":{"key":"z","steps":[["o","\n\n"],["o","\n ########################################################\n"],["o","\n #   感謝下列好友不吝提出需求與指導,使本程式日益茁壯.   #\n"],["o","\n #   尚祈舊雨新知繼續提出需求與指導,感激不盡!           #\n"],["o","\n ########################################################\n"],["o","\n\n"],["o","\n PP14吳政修   PP14王宏益   PP14陳瑋琦   PP12呂忠融   PP12彭月鶯   PP13林志君\n"],["o","\n PP13連世璋   PP14廖志耀   PP13凌雲飛   PP10梁福榮   PP10鄧國士   PP13巫育麟\n"],["o","\n PP11游俊昇   PP11黃俊堯   PP11邱彥儒   PP11陳銘旭   PP11吳尚融   PP10王富滄\n"],["o","\n PM22蘇仁福                                                                 \n"],["o","\n PN10Ken      PN10林仕庭   PN10羅素惠   PN10羅燕松                          \n"],["o","\n Z220吳依亭   Z220費雯麗   Z220劉  鎮                                       \n"],["i","pause"]]}}}
     offlineMenu.children.a.steps = [
@@ -1150,17 +645,17 @@
     // 更新連線狀態 UI
     function updateConnectionStatus(connected) {
       if (connected) {
-        statusBadge.textContent = 'Status: CONNECTED';
+        statusBadge.textContent = '已連線';
         statusBadge.classList.add('connected');
-        btnConnectCH340.textContent = '🔌 斷開連線';
+        btnConnectCH340.textContent = '中斷連線';
         btnConnectCH340.classList.remove('btn-primary');
         btnConnectCH340.classList.add('btn-danger');
         btnConnectCH340.disabled = false;
         btnBrowseAll.disabled = true;
       } else {
-        statusBadge.textContent = 'Status: DISCONNECTED';
+        statusBadge.textContent = '尚未連線';
         statusBadge.classList.remove('connected');
-        btnConnectCH340.textContent = '🔌 連接 CH340';
+        btnConnectCH340.textContent = '連接 CH340';
         btnConnectCH340.classList.add('btn-primary');
         btnConnectCH340.classList.remove('btn-danger');
         btnConnectCH340.disabled = false;
@@ -1239,7 +734,7 @@
 
     btnConnectCH340.addEventListener('click', () => connectPort(true));
     btnBrowseAll.addEventListener('click', () => connectPort(false));
-    navigator.serial.addEventListener('disconnect', (event) => {
+    navigator.serial?.addEventListener('disconnect', (event) => {
       if (event.port === port) {
         handleUnexpectedDisconnect('Programmer USB 連線已斷開');
       }
@@ -1248,7 +743,7 @@
 
 
     // ══════════════════════════════════════════════
-    // 🎬 錄製測試流程
+    // 錄製流程
     // ══════════════════════════════════════════════
     const btnRecordFlow = document.getElementById('btnRecordFlow');
     let recordBlinkTimer = null;
@@ -1313,7 +808,7 @@
     });
 
     // ══════════════════════════════════════════════
-    // ▶ 回放測試流程
+    // 回放流程
     // ══════════════════════════════════════════════
     const btnPlayFlow = document.getElementById('btnPlayFlow');
     const filePlayback = document.getElementById('filePlayback');
@@ -1442,7 +937,7 @@
         isLogging = false;
         clearInterval(logBlinkTimer);
         btnLog.style.opacity = '1';
-        btnLog.textContent = '⏺ 錄製 LOG';
+        btnLog.textContent = '錄製 LOG';
         btnLog.style.borderColor = 'rgba(255,80,80,0.4)';
         btnLog.style.background = 'rgba(255,80,80,0.08)';
 
@@ -1506,8 +1001,8 @@
       btnCompareToggle.setAttribute('aria-expanded', String(expanded));
       btnCompareCollapsedToggle.setAttribute('aria-expanded', String(expanded));
       btnCompareToggle.textContent = expanded ? '▶ 收合' : '◀ 展開';
-      btnCompareCollapsedToggle.textContent = expanded ? '▶' : '◀';
-      btnCompareToggle.title = expanded ? '收合右側比對區' : '展開右側比對區';
+      btnCompareCollapsedToggle.textContent = '凍結比對';
+      btnCompareToggle.title = expanded ? '收合凍結比對區' : '展開凍結比對區';
       btnCompareCollapsedToggle.title = expanded ? '收合右側比對區' : '展開右側比對區';
     }
 
@@ -1520,6 +1015,8 @@
     setComparePanelExpanded(false);
 
     btnFreeze.addEventListener('click', () => {
+      setComparePanelExpanded(true);
+      document.getElementById('stamp').textContent = new Date().toLocaleTimeString('zh-TW', {hour12:false});
       // 複製左側內容
       let content = terminalScreen.innerHTML;
       // 移除游標以避免右側有閃爍
@@ -1530,10 +1027,16 @@
       // 滾動到與左側相同的位置
       compareScreen.scrollTop = terminalScreen.scrollTop;
       
-      writeToTerminal('\n[系統] ✅ 已將當前畫面定格至右側比對區。\n');
+      writeToTerminal('\n[系統] ✅ 已將目前畫面保留在比對區。\n');
+    });
+
+    document.getElementById('freezeNow').addEventListener('click', () => {
+      btnFreeze.click();
+      terminalScreen.focus({preventScroll:true});
     });
 
     btnCompareClear.addEventListener('click', () => {
+      document.getElementById('stamp').textContent = '—';
       compareScreen.innerHTML = '--- 凍結比對區 (已清除) ---\n';
     });
 
@@ -1633,6 +1136,24 @@
         node = node.previousSibling;
       }
     }
+    const speed = document.getElementById('speed');
+    const clock = document.getElementById('clock');
+    let connectedAt = 0;
+    function showSpeed() {
+      speed.textContent = (connectedAt ? lastBaudRate : baudRateSelect.value) + ' bps';
+    }
+    baudRateSelect.addEventListener('change', showSpeed);
+    new MutationObserver(() => {
+      connectedAt = statusBadge.classList.contains('connected') ? Date.now() : 0;
+      clock.textContent = '00:00:00';
+      showSpeed();
+    }).observe(statusBadge, {attributes:true, attributeFilter:['class']});
+    setInterval(() => {
+      if (!connectedAt) return;
+      const seconds = Math.floor((Date.now() - connectedAt) / 1000);
+      clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(value => String(value).padStart(2, '0')).join(':');
+    }, 1000);
   </script>
 </body>
 </html>
