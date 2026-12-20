@@ -61,33 +61,68 @@ function addMaskRow() {
   tbody.appendChild(row);
 }
 
-// 設定狀態文字與指示燈
-function setStatus(msg, type = "idle") {
-  const statusText = $("statusText");
-  const indicator = $("statusIndicator");
-  
-  if (statusText) statusText.textContent = msg;
-  if (indicator) {
-    indicator.className = `indicator ${type}`;
+const files = [...document.querySelectorAll('input[type=file]')];
+const names = ['CP Summary', 'CZ Summary（選填）', 'Datasheet'];
+const modal = document.querySelector('dialog');
+let busy = false;
+let hasCZ = false;
+function render() {
+  $('list').replaceChildren();
+  files.forEach((input,i) => {
+    const name = input.files[0]?.name;
+    input.nextElementSibling.textContent = name || '尚未選擇';
+    input.parentElement.classList.toggle('ready', !!name);
+    const row = document.createElement('div');
+    row.className = 'item' + (name ? ' done' : '');
+    row.innerHTML = '<i></i><div><b></b><div class="sub"></div></div>';
+    row.querySelector('i').textContent = name ? '✓' : i+1;
+    row.querySelector('b').textContent = names[i];
+    row.querySelector('.sub').textContent = name || '尚未選擇';
+    $('list').append(row);
+  });
+  $('count').textContent = files.filter(f=>f.files.length).length + ' / 3';
+  if (!busy) {
+    const ready = files[0].files.length && files[2].files.length;
+    $('badge').textContent = ready ? '已就緒' : '待選取檔案';
+    $('msg').textContent = ready ? '可匯出報告。' : '請選取 CP Summary 和 Datasheet。';
   }
 }
-
-// Loading Modal 控制
-function showLoadingModal(stepText = "初始化中…") {
-  const modal = $("loadingModal");
-  if (modal) modal.style.display = "flex";
-  updateLoadingStep(stepText);
+files.forEach(input=>{
+  input.insertAdjacentHTML('afterend','<span></span><b>選擇檔案</b>');
+  input.addEventListener('change',render);
+});
+document.querySelectorAll('#lotTable tbody tr').forEach(row=>{
+  [...row.cells].forEach((cell,i)=>cell.dataset.key=$('lotTable').rows[0].cells[i].textContent);
+});
+function setStatus(msg,type) {
+  busy = type === 'running';
+  $('msg').textContent = msg;
+  $('badge').textContent = {running:'處理中',completed:'已完成',failed:'失敗'}[type];
+  $('exportBtn').textContent = busy ? '查看處理進度' : '匯出 Word';
 }
-function hideLoadingModal() {
-  const modal = $("loadingModal");
-  if (modal) modal.style.display = "none";
+function hideLoadingModal(){ modal.close(); }
+function showLoadingModal(){
+  if (!modal.open) modal.showModal();
 }
+$('close').onclick = hideLoadingModal;
 function updateLoadingStep(logs) {
-  const el = $("loadingStep");
-  if (!el) return;
-  // 取最後一行 【...】 作為目前步驟
-  const match = logs.match(/【[^】]+】[^\n]*/g);
-  el.textContent = match ? match[match.length - 1] : logs;
+  const matches = [...logs.matchAll(/【Step\s+(\d+)\s*\/\s*3】/gi)];
+  const current = matches.length ? Number(matches.at(-1)[1]) : 0;
+  const stages = ['接收檔案','製作 CP Summary 圖表','統計 CZ Corner 特性','製作 Word 報告'];
+  $('title').textContent = stages[current] + '…';
+  $('ring').textContent = (current+1)+' / 4';
+  $('detail').textContent = logs.match(/【[^】]+】[^\n]*/g)?.at(-1) || '等待伺服器回應';
+  $('msg').textContent = $('title').textContent;
+  $('steps').replaceChildren();
+  stages.forEach((name,i)=>{
+    const skip = i===2 && !hasCZ;
+    const row = document.createElement('div');
+    row.className = 'item ' + (skip ? '' : i===current ? 'active' : i<current ? 'done' : '');
+    row.innerHTML = '<i></i>'+name+'<small></small>';
+    row.firstChild.textContent = skip ? '–' : i<current ? '✓' : i+1;
+    row.lastChild.textContent = skip ? '略過' : i<current ? '已完成' : i===current ? '處理中' : '等候中';
+    $('steps').append(row);
+  });
 }
 
 // 寫入日誌
@@ -112,13 +147,17 @@ async function triggerGenerate() {
 
   // 每次重新啟動生成時，將狀態重置
   lastDocxUrl = null;
+  hasCZ = !!$("czExcelFile").files.length;
+  $("logBox").textContent = "";
+  updateLoadingStep("");
+  showLoadingModal();
   setStatus("正在建立產生報告任務...", "running");
   log("發送產生報告請求至後端...");
   
   try {
     const apiBase = getApiBase();
     const fd = new FormData();
-    fd.append("productNo", $("productNo").value.trim() || "FAG102B");
+    fd.append("productNo", $("productNo").value.trim() || "PRODUCT");
     fd.append("productFunc", $("productFunc").value.trim());
     fd.append("manager", $("manager").value.trim());
     fd.append("author", $("author").value.trim());
@@ -220,74 +259,6 @@ function startPolling(runId) {
   pollingTimeoutId = setTimeout(poll, 1000);
 }
 
-// 渲染 summary 圖表分頁切換介面 (包含防禦性判斷)
-function renderPreviewTabs(charts) {
-  const container = $("previewContainer");
-  if (!container) return;
-  
-  // 篩選出以 summary_ 開頭的 4 張圖表 (加入防禦性安全欄位檢查)
-  const summaryCharts = (charts || []).filter(c => 
-    c && c.name && typeof c.name === "string" && c.name.toLowerCase().startsWith("summary_")
-  );
-  
-  if (summaryCharts.length === 0) {
-    container.innerHTML = `
-      <div class="preview-placeholder">
-        <span class="placeholder-icon">📈</span>
-        <p>報告生成完成，但未產出 CP Summary 預覽圖表。</p>
-      </div>
-    `;
-    return;
-  }
-  
-  let tabsHtml = `<div class="tabs">`;
-  let contentHtml = "";
-  
-  summaryCharts.forEach((chart, index) => {
-    let label = chart.name.replace(/^summary_/, "").replace(/\.png$/i, "");
-    if (label === "NHPH") label = "NH/PH Split";
-    else if (label === "NLPL") label = "NL/PL Split";
-    else if (label === "GCCD") label = "GC CD Split";
-    else if (label === "AACD") label = "AA CD Split";
-    
-    const activeClass = index === 0 ? "active" : "";
-    tabsHtml += `<button class="tab ${activeClass}" data-index="${index}">${label}</button>`;
-    
-    const displayStyle = index === 0 ? "block" : "none";
-    contentHtml += `
-      <div class="tab-content ${activeClass}" id="tab-content-${index}" style="display: ${displayStyle}">
-        <img src="${chart.url}" alt="${label}" />
-      </div>
-    `;
-  });
-  
-  tabsHtml += `</div>`;
-  container.innerHTML = tabsHtml + contentHtml;
-  
-  // 頁籤點擊事件切換
-  const tabButtons = container.querySelectorAll(".tab");
-  const tabContents = container.querySelectorAll(".tab-content");
-  
-  tabButtons.forEach(btn => {
-    btn.addEventListener("click", () => {
-      const idx = btn.getAttribute("data-index");
-      
-      tabButtons.forEach(b => b.classList.remove("active"));
-      tabContents.forEach(c => {
-        c.classList.remove("active");
-        c.style.display = "none";
-      });
-      
-      btn.classList.add("active");
-      const targetContent = container.querySelector(`#tab-content-${idx}`);
-      if (targetContent) {
-        targetContent.classList.add("active");
-        targetContent.style.display = "block";
-      }
-    });
-  });
-}
-
 // 下載產出的 Word 檔
 function downloadDocx() {
   if (!lastDocxUrl) {
@@ -298,11 +269,11 @@ function downloadDocx() {
   const downloadUrl = `${apiBase}${lastDocxUrl}`;
   const a = document.createElement("a");
   a.href = downloadUrl;
-  a.download = `${$("productNo").value.trim() || "FAG102B"}_工程報告.docx`;
+  a.download = `${$("productNo").value.trim() || "PRODUCT"}_工程報告.docx`;
   a.click();
 }
 
-const TEMPLATE_FOLDER_PATH = "\\\\wectinfo02\\PP00\\yplu\\Software\\工程實驗報告範本";
+const TEMPLATE_FOLDER_PATH = $('path').textContent;
 
 async function copyTemplatePath() {
   try {
@@ -317,11 +288,11 @@ async function copyTemplatePath() {
 $("addMaskBtn").addEventListener("click", addMaskRow);
 
 $("exportBtn").addEventListener("click", () => {
-  triggerGenerate();
+  if (busy) showLoadingModal();
+  else triggerGenerate();
 });
 
 $("copyTemplatePathBtn")?.addEventListener("click", copyTemplatePath);
 
-// 初始化狀態
-setStatus("已就緒：請匯入 CP Summary / PDF 並配置參數。", "idle");
-log("控制台系統已載入。舊版純前端計算與 Canvas 引擎已廢除。");
+render();
+
