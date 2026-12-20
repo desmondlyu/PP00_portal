@@ -36,12 +36,46 @@ const state = () =>
     charts: S.charts.map((c) => ({ ...c })),
     rules: S.rules.length,
   }));
+async function importFixture() {
+  let seed = 43;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const lines = [
+    "CP DL Demo",
+    "Synthetic data",
+    "Not production data",
+    "Single wafer",
+    "Units: ISB uA; ICC mA; VTH V; TCLQX ns",
+    "<X> <Y> <ISB> <ICC> <VTH> <TCLQX> <CAT>",
+  ];
+  for (let y = -24; y <= 24; y++)
+    for (let x = -24; x <= 24; x++) {
+      if (x * x + y * y > 24 * 24 || (y < -22 && Math.abs(x) < 2))
+        continue;
+      const edge = x > 13 && y < -8,
+        isb = 0.2 + random() * 0.6 + (edge ? random() * 3 : 0),
+        icc = 0.3 + isb * 0.25 + random() * 0.15;
+      lines.push(
+        `${x} ${y} ${isb.toFixed(4)} ${icc.toFixed(4)} ${(2.4 + isb * 0.12 + random() * 0.2).toFixed(4)} ${(10 + random() * 3).toFixed(3)} ${edge ? 3 : x > 0 ? 2 : 1}`,
+      );
+    }
+
+  await page.setInputFiles("#file", {
+    name: "wafer.txt", mimeType: "text/plain", buffer: Buffer.from(lines.join("\n")),
+  });
+  await page.waitForSelector("body.overview");
+  await settle();
+  assert.equal(await page.locator("canvas").count(), 8);
+  await page.click("#edit");
+}
 try {
   await page.goto(new URL("./index.html", import.meta.url).href);
-  await page.click("#demo");
+  await importFixture();
   await settle();
   let s = await state();
-  assert.equal(s.charts.length, 3);
+  assert.equal(s.charts.length, 4);
   assert.equal(s.rows, 1789);
   // Real drag-and-drop adds a second Y parameter and produces independent axes.
   await page
@@ -124,13 +158,13 @@ try {
     .last()
     .locator('[data-action="copy"]')
     .click();
-  assert.equal((await state()).charts.length, 5);
+  assert.equal((await state()).charts.length, 6);
   await page
     .locator("[data-chart]")
     .last()
     .locator('[data-action="delete"]')
     .click();
-  assert.equal((await state()).charts.length, 4);
+  assert.equal((await state()).charts.length, 5);
   // Serialized layout contains configuration only, and round-trips through file input.
   let pending = page.waitForEvent("download");
   await page.click("#save-layout");
@@ -138,7 +172,7 @@ try {
   const saved = await fs.readFile(await dl.path(), "utf8");
   const layout = JSON.parse(saved);
   assert.equal(layout.rows, undefined);
-  assert.equal(layout.charts.length, 4);
+  assert.equal(layout.charts.length, 5);
   await page
     .locator("[data-chart]")
     .last()
@@ -150,7 +184,7 @@ try {
     buffer: Buffer.from(saved),
   });
   await settle();
-  assert.equal((await state()).charts.length, 4);
+  assert.equal((await state()).charts.length, 5);
   pending = page.waitForEvent("download");
   await page.click("#wafer-png");
   dl = await pending;
@@ -167,6 +201,7 @@ try {
     .locator("[data-chart]")
     .filter({ has: page.locator('option[value="hist"][selected]') })
     .first();
+  await hist.locator("canvas").scrollIntoViewIfNeeded();
   const histCanvas = await hist.locator("canvas").boundingBox();
   await page.mouse.move(histCanvas.x + 55, histCanvas.y + 30);
   await page.mouse.down();
@@ -195,6 +230,7 @@ try {
     buffer: Buffer.from(source),
   });
   await settle();
+  await page.click("#edit");
   assert.equal((await state()).rows, 5);
   assert.ok(await page.locator("#notice").isVisible());
   await page
@@ -228,7 +264,7 @@ try {
   });
   await settle();
   assert.equal(await page.locator("#filename img").count(), 0);
-  await page.evaluate(() => demo());
+  await importFixture();
   await settle();
   await page
     .locator('[data-field="VTH"]')
@@ -241,6 +277,7 @@ try {
     });
   for (const width of [1100, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
+    if (width <= 970) await page.click('[data-pane="map"]:is(button)');
     await settle();
     assert.equal(
       await page.evaluate(
