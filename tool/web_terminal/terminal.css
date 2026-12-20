@@ -1,0 +1,110 @@
+*{box-sizing:border-box}
+body{margin:0;background:#eff4f8;color:#162e48;font:16px/1.5 system-ui,"Microsoft JhengHei",sans-serif}
+header{background:white;border-bottom:1px solid #d9e3ec}
+.bar,main{max-width:1880px;margin:auto;padding:14px 3%}
+.bar,.tools,.port,.flow,.panel-header,.zoom,.strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar img{width:60px}
+small{font-size:12px;color:#126b75;letter-spacing:2px;font-weight:800}
+h1,h2{margin:0;font-size:23px}
+h2{font-size:17px}
+#statusBadge{margin-left:auto;background:#eef2f6;color:#52657d;border-radius:24px;padding:7px 16px;font-weight:650;font-size:14px}
+#statusBadge:before,h2:before,#btnLog:before,#btnRecordFlow:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:8px}
+#statusBadge.connected{background:#d6f6ee;color:#08725b}
+main{padding-top:22px}
+button,select,input{border:1px solid #c9d7e3;border-radius:9px;background:#fff;color:#26415d;line-height:1.4;font-family:inherit;font-size:14px;font-weight:600;padding:9px 14px;min-height:42px}
+button,select{cursor:pointer}
+button:hover{background:#ecf6fd}
+button:disabled{cursor:default;opacity:.56}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #60acff}
+label,.strip{font-size:14px;font-weight:500;color:#4f667b}
+.tools{justify-content:space-between;padding:16px 18px;gap:14px;border:1px solid #d9e3ec;background:white;border-radius:15px}
+#btnConnectCH340{background:#076c72;color:white;border-color:#076c72}
+#btnConnectCH340.btn-danger{background:#fff4ef;color:#ae433b;border-color:#fac9c1}
+#txtPlayCount{width:76px;font-size:16px}
+#btnRecordFlow:before,#btnLog:before{background:#f66662}
+#btnPlayFlow:before{content:'▶';color:#087f70;margin-right:7px}
+.workspace{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;margin-top:18px}
+.workspace section{min-width:0;border-radius:15px;background:#0b1929;overflow:hidden;box-shadow:0 8px 22px #142e4712;display:flex;flex-direction:column}
+#comparePanel.collapsed,.workspace:has(#comparePanel:not(.collapsed)) #btnCompareCollapsedToggle{display:none}
+.panel-header{background:#14293e;color:#f0f6ff;padding:12px 18px;gap:8px;min-height:68px;border-bottom:1px solid #284157}
+.panel-header h2{margin-right:auto}
+.panel-header h2:before{background:#7b93ae}
+body:has(.connected) .live h2:before{background:#47e3ba;box-shadow:0 0 10px #47e3ba88}
+#comparePanel h2:before{background:#ffca70}
+.panel-header button{color:#e1edf8;border:1px solid #3a5169;background:#1c344c;padding:6px 12px;min-height:36px}
+.panel-header button:hover{background:#33526b}
+#freezeNow,#btnFreeze{background:#13474d;color:#a3f8e4;border-color:#2b786f}
+.zoom{gap:0;flex-wrap:nowrap}
+.zoom button{font-size:16px;width:34px;padding:0}
+.zoom span{width:58px;text-align:center;font:14px monospace}
+.terminal-screen{flex:1 0 auto;height:clamp(330px,calc(100dvh - 355px),1100px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:8;outline:none;color:#a0eed8;font:16px/1.65 Consolas,"Liberation Mono",monospace;padding:22px;scrollbar-color:#3d576c transparent;cursor:text}
+.terminal-screen:focus{box-shadow:inset 0 0 0 1px #45dfb74a}
+#compareScreen{color:#f5d79e}
+.cursor{background:#5cecca;animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}
+}
+.strip{padding:9px 20px;border-top:1px solid #24394b;color:#aac0d6;font:14px monospace;gap:18px}
+#clock{margin-left:auto}
+
+@media(max-width:1020px){.tools{justify-content:center}
+.workspace{grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}
+.terminal-screen{height:max(340px,calc(100dvh - 455px))}
+.workspace:has(#comparePanel:not(.collapsed)) .terminal-screen{height:280px}
+.panel-header{min-height:0}
+}
+
+@media(max-width:730px){h1{font-size:17px}
+.bar img{width:44px}
+.bar{gap:6px}
+small{font-size:12px;letter-spacing:1px}
+#statusBadge{padding:5px 8px;font-size:13px}
+main{padding-top:10px}
+.tools{padding:10px;gap:8px}
+.flow,.port{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}
+.port label,.flow label{text-align:center}
+#txtPlayCount{width:100%}
+.flow{border-top:1px solid #dce4eb;padding-top:9px}
+button,select,input{padding:6px 8px}
+.panel-header{padding:10px;gap:6px}
+.panel-header button{padding:6px 9px}
+.panel-header h2{font-size:16px}
+.zoom{margin-left:auto}
+.live .panel-header{display:grid;grid-template-columns:repeat(6,1fr)}
+.live h2,.zoom{grid-column:span 3}
+.live .panel-header>button{grid-column:span 2;padding:6px 1px}
+.workspace{margin-top:10px}
+.terminal-screen{padding:12px;height:320px}
+.strip{padding:9px 12px}
+#comparePanel h2{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.cursor{animation:none}
+}
+
+
+.workspace:has(.collapsed){grid-template-columns:minmax(0,1fr) 48px;gap:8px}
+
+#btnCompareCollapsedToggle{writing-mode:vertical-rl;letter-spacing:4px;background:#162f46;color:#ffda99;border:0;border-radius:13px;padding:12px 0;font-size:16px}
+
+#btnCompareCollapsedToggle::before{content:'◀';writing-mode:horizontal-tb;margin-bottom:12px}
+
+#btnCompareCollapsedToggle:hover{background:#244663}
+
+.footer-info{text-align:center;font-size:13px;color:#556b7e;padding:4px 14px 12px;overflow-wrap:anywhere}
+
+@media(max-width:730px){
+.workspace:has(.collapsed){grid-template-columns:minmax(0,1fr) 40px;gap:5px}
+
+.live .panel-header>button{min-height:42px;font-size:13px}
+
+#btnLog:before{display:none}
+
+.zoom button{width:28px}
+
+.zoom span{width:48px}
+
+.panel-header h2{font-size:15px}
+
+.strip{gap:8px;font-size:13px}
+
+}
+
