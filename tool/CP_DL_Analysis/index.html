@@ -732,31 +732,338 @@
         }
       }
     </style>
-  </head>
+  <style>
+:root{--blue:#1261c4;--muted:#556b83;--line:#dce5ef;background:#edf3f9;color:#162f4c;font-size:14px;font-family:system-ui,"Microsoft JhengHei",sans-serif}
+
+header.app-header{height:80px;background:white;padding:0 22px}
+
+.brand{align-items:center;gap:10px}
+.brand img{width:57px}
+.brand small{color:#1261b6;letter-spacing:2px;font-size:12px;font-weight:750}
+
+h1{letter-spacing:0;font-size:22px}
+h2{font-size:17px}
+small{font-size:13px}
+
+button,input,select{border-radius:8px;font-weight:500;min-height:32px}
+
+input[type=checkbox]{min-height:0;accent-color:var(--blue)}
+button.primary{font-weight:650}
+
+.actions button{min-height:40px;padding:8px 14px}
+
+.actions #import{order:3;margin-left:6px}
+.status{color:#147566;background:#e7f7f3;padding:7px 11px;border-radius:20px;font-size:13px}
+
+.app{height:calc(100dvh - 80px);gap:14px;padding:14px;grid-template-columns:clamp(198px,16vw,250px) minmax(380px,46fr) minmax(440px,54fr)}
+
+.sidebar,.wafer-pane,.builder{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 10px #12345a06;min-width:0}
+
+.section-head{background:white;padding:12px 15px;min-height:60px;flex:none}
+
+.sidebar-inner{padding:14px}
+.sidebar-footer{font-size:12px;color:var(--muted);padding:10px 14px}
+
+.file-label{color:#125fa3;font-weight:650;font-size:13px}
+.field-group{font-size:13px;margin-top:15px}
+
+.field{border:1px solid transparent;background:#f5f8fc;padding:8px;margin:4px 0;font-weight:600}
+.field:hover{background:#eaf4ff}
+
+.field .muted{font:600 13px monospace;color:#156ca2;background:#e0edf8;padding:3px 6px;border-radius:6px}
+
+.assign{background:#f6faff;display:grid;grid-template-columns:1fr 1fr;padding:10px}
+.assign p{grid-column:1/-1;font-size:13px;overflow-wrap:anywhere}
+.assign button{font-size:13px;padding:5px}
+
+summary{border-radius:8px;background:#eff4fa;font-weight:550}
+.pin{font-size:13px;background:#e9f4ff;padding:4px 9px;border-radius:7px;font-weight:700;overflow-wrap:anywhere}
+.pin:empty{display:none}
+
+.wafer-tools{padding:11px 14px;gap:6px}
+.wafer-tools label:first-child{margin-right:auto}
+.wafer-tools select{max-width:118px}
+.wafer-wrap{height:clamp(320px,min(42vw,49vh),800px);flex-shrink:0}
+
+.selection-bar{background:#f3f7fb;border:0;border-radius:10px;padding:9px;gap:6px;font-size:13px}
+.selection-bar button{padding:5px 8px}
+.selection-bar>span{margin-right:auto}
+.selection-bar strong{color:#a35508}
+
+#filter-selection:not(:disabled){background:#1261c4;color:white;border-color:#1261c4}
+
+.stat{border-radius:11px;background:#f5faff;padding:10px;overflow-wrap:anywhere}
+.stat:last-child{background:#fffaf1}
+.stat-grid{font-size:13px;gap:5px;font-variant-numeric:tabular-nums}
+.stat strong{display:inline-block;margin:0 8px 6px 0}
+.data summary,table{font-size:13px}
+
+.builder{background:#f9fbfe}
+.builder-hint{font-size:13px}
+.builder-head h2{margin-right:auto}
+#jump{max-width:130px;font-size:13px}
+
+.chart{border-radius:12px;scroll-margin-top:74px}
+.chart.focused{border-color:#4086df;box-shadow:0 2px 8px #1261c414}
+.chart-head{background:white;flex-wrap:wrap;gap:4px}
+.chart-head select{font-size:14px;max-width:110px}
+.chart-head .controls{gap:4px}
+.icon{font-size:13px;padding:3px 7px}
+
+.chart-head button{min-height:28px;padding:3px 6px}
+.shelves{border:0;padding:8px 9px 2px}
+.shelf{border-radius:7px;background:#f8fbff;min-width:100px}
+.shelf b,.chip,.chart-options,.plot-note,.facet-title,.legend{font-size:12px}
+.chip{padding:2px 4px}
+.shelf button,.chip button,.chart-options select,.chart-options input{min-height:24px}
+.chart-options select{max-width:75px}
+
+.facet{padding:6px}
+.plot-note{padding:4px 8px;line-height:1.4}
+.plot-wrap{height:clamp(200px,27vh,340px)}
+.chart:not(.wide) .plot-wrap{height:200px}
+.chart.tall .plot-wrap{height:360px}
+
+#mobile,#start,.ready .welcome{display:none}
+
+body:not(.ready) .wafer-pane>:not(#start),body:not(.ready) .assign,body:not(.ready) #jump,body:not(.ready) .builder-hint,body:not(.ready) #add-chart{display:none}
+
+body:not(.ready) #start{display:grid;place-items:center;text-align:center;border:2px dashed #bfd3eb;border-radius:14px;margin:18px;background:#f7fbff;flex:1;min-height:330px;padding:14px}
+
+#start img{width:88px}
+#start h2{font-size:22px}
+#start p,.welcome p{color:var(--muted)}
+#choose{padding:12px 24px}
+.welcome{margin-top:12px}
+.welcome h2{color:#162f4c}
+.welcome code{white-space:normal}
+
+@media(max-width:1240px){.app{grid-template-columns:190px minmax(355px,46fr) minmax(380px,54fr);gap:8px;padding:8px}
+.charts{grid-template-columns:1fr}
+.chart{grid-column:1/-1}
+.stat-grid{font-size:12px}
+.builder-head{padding:10px;gap:5px}
+.section-head h2{font-size:16px}
+.wafer-tools{font-size:13px}
+}
+
+@media(max-width:970px){
+header.app-header{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 14px;gap:8px}
+.brand{display:flex}
+.brand img{width:46px}
+h1{font-size:18px}
+.actions{gap:5px}
+.actions button{padding:6px 8px;font-size:13px;min-height:37px}
+.actions #import{margin:0}
+
+#mobile{display:flex;background:#edf3f9;gap:4px;padding:6px 9px;position:sticky;top:0;z-index:6}
+#mobile button{flex:1;min-height:38px;border-color:transparent;background:transparent}
+#mobile [aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 5px #18427016;font-weight:700}
+
+.app{display:block;height:auto;min-height:0;padding:3px 9px 16px}
+
+body:not([data-pane=map]) .wafer-pane,body:not([data-pane=params]) .sidebar,body:not([data-pane=plots]) .builder{display:none}
+
+.sidebar,.wafer-pane,.builder{max-height:none;position:static;overflow:visible}
+.sidebar-inner{overflow:visible}
+.assign{position:sticky;bottom:0;grid-template-columns:repeat(4,1fr);border-radius:12px}
+.assign p{display:block}
+.assign button{min-height:40px}
+.section-head{border-radius:14px 14px 0 0;padding:10px}
+.builder-head{top:49px}
+.chart{scroll-margin-top:120px}
+.wafer-wrap{height:clamp(300px,82vw,530px);min-height:285px;margin:0 4px}
+.stat-grid{grid-template-columns:1fr;font-size:13px}
+.wafer-tools{padding:8px}
+.selection-bar{margin:6px}
+.stats{margin:8px;gap:6px}
+.selection-bar>span{width:100%}
+.charts{padding:0 6px 10px}
+.shelf{min-width:125px}
+.builder-hint{padding:8px}
+.facets{grid-template-columns:1fr}
+.brand small{font-size:11px}
+.field{padding:9px}
+.tooltip{max-width:84vw}
+.builder-head #jump{max-width:105px}
+.actions .status{display:none}
+#start{min-height:380px}
+
+}
+
+@media(max-width:520px){.actions{width:100%;justify-content:space-between}
+.actions button{flex:auto;padding:5px 3px;font-size:12px}
+.section-head h2{font-size:15px}
+.selection-bar button{flex:auto}
+.stat{padding:8px}
+.wafer-tools select{max-width:92px}
+.builder-head #jump{max-width:88px}
+.builder-head button{padding:6px}
+.wafer-wrap{height:290px}
+.sidebar-footer{display:none}
+.pin{font-size:12px}
+.field{max-width:46%}
+}
+
+
+
+@media(max-width:420px){.brand{gap:6px}
+.brand img{width:39px}
+h1{font-size:16px}
+}
+
+@media(max-width:970px){.assign{z-index:5}
+.app .sidebar-inner{flex:auto}
+.app .sidebar{display:flex}
+body:not([data-pane=params]) .app .sidebar{display:none}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chart-head .controls button{min-height:32px}
+}
+
+#viewtools:not([hidden]){display:flex;gap:14px;align-items:center;margin:0;padding:8px 16px;background:white;border-bottom:1px solid #dce5ef;flex-wrap:wrap;color:#45607c;font-size:13px}
+
+.viewmode{display:flex;gap:3px;background:#edf3fa;border-radius:10px;padding:3px}
+
+.viewmode button{border:none;background:transparent;color:#455e77;font-weight:650}
+
+.viewmode [aria-pressed=true]{background:#135fb9;color:white}
+
+#fileinfo{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
+
+
+#countinfo{margin-left:auto;font-size:14px;font-weight:650;color:#804009}
+
+.chart-name,.overview .sidebar,.overview .app .sidebar,.overview .builder-head,.overview .builder-hint,.overview .shelves,.overview .chart-options,.overview .chart-head select,.overview .controls,.overview #mobile{display:none}
+
+.overview .chart-name{display:block;font-size:16px}
+
+.overview .chart-name:before{content:"";display:inline-block;background:#2468cb;width:4px;height:15px;border-radius:5px;vertical-align:-2px;margin-right:9px}
+
+.overview [data-kind=hist] .chart-name:before{background:#099b86}
+
+.overview [data-kind=box] .chart-name:before{background:#9954cb}
+
+.overview [data-kind=matrix] .chart-name:before{background:#244569}
+
+.overview .builder{display:block!important;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible}
+
+.overview .wafer-pane{display:flex!important;align-self:start;overflow:visible}
+
+.overview .wafer-pane .section-head{border-radius:16px 16px 0 0;min-height:46px;padding:8px 14px}
+
+.overview .app{display:grid;grid-template-columns:minmax(352px,32fr) minmax(0,68fr);align-items:start;gap:12px;height:auto;min-height:0;padding:12px}
+
+.overview .charts{padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+
+.overview .chart{grid-column:auto;border:1px solid #dce5ef;box-shadow:0 3px 10px #12345a06;border-radius:15px}
+
+.overview .chart:has(.facet:nth-child(2)),.overview [data-kind=matrix],.overview .empty.chart{grid-column:1/-1}
+
+.overview .chart-head{padding:11px 14px}
+
+.overview .facets{grid-template-columns:1fr}
+
+.overview .chart:has(.facet:nth-child(2)) .facets{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0}
+
+.overview .facet{padding:5px;border-right:1px solid #edf1f6;border-bottom:none}
+
+.overview .facet-title{font-size:13px;padding-left:6px}
+
+.overview .facet-title button{min-height:26px}
+
+.overview .plot-wrap,.overview .chart .plot-wrap{height:clamp(160px,calc((100dvh - 440px)/2),345px)}
+
+.overview .plot-note{color:#345374;font-size:13px;font-weight:600;text-align:center;padding:4px 0}
+
+.overview .legend{justify-content:center;font-size:13px}
+.overview .legend:empty{display:none}
+
+.overview .legend:not(:empty):before{content:attr(data-group);font-weight:600}
+
+.overview .stat-grid{grid-template-columns:1fr;font-size:13px;gap:2px}
+
+.overview .wafer-wrap{margin:0 2px;height:clamp(260px,min(34vw,calc(100dvh - 515px)),580px);min-height:260px}
+
+.overview .selection-bar{margin:4px 10px 8px;justify-content:center;padding:7px;gap:4px}
+
+.overview .selection-bar button{padding:4px 6px}
+
+.overview .wafer-tools{padding:8px 10px;font-size:13px}
+.overview .wafer-tools select{max-width:98px}
+
+.overview .stats{margin:0 10px 9px}
+.overview .data summary{padding:9px;font-size:12px}
+
+.overview .wafer-pane{position:sticky;top:8px}
+
+@media(min-width:971px){body.ready:not(.overview) .app{height:calc(100dvh - 136px)}
+}
+
+@media(max-width:1270px){.overview .chart:has(.facet:nth-child(2)) .facets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:1100px){.overview .app{grid-template-columns:336px minmax(0,1fr)}
+.overview .charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.overview [data-kind=scatter]{grid-column:1/-1}
+.overview .chart .plot-wrap{height:210px}
+}
+
+@media(max-width:970px){.overview .app{display:block;padding:10px}
+.overview .wafer-pane{position:static;margin-bottom:12px}
+.overview .wafer-wrap{height:min(74vw,440px)}
+.overview .stat-grid{grid-template-columns:1fr 1fr}
+.overview .chart .plot-wrap{height:255px}
+#fileinfo{display:none}
+#viewtools:not([hidden]){padding:6px 10px;gap:6px}
+}
+
+@media(max-width:600px){.overview .charts,.overview .chart:has(.facet:nth-child(2)) .facets{grid-template-columns:1fr}
+.overview .stat-grid{grid-template-columns:1fr}
+.overview .chart .plot-wrap{height:220px}
+.overview .facet{border-bottom:1px solid #e2ebf3}
+ .viewmode button{padding:6px;font-size:13px}
+#countinfo{font-size:13px}
+.overview .wafer-wrap{height:290px}
+}
+
+@media(min-width:1271px){.overview .chart[data-kind=matrix]:has(.facet:nth-child(4):last-child) .facets{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+ @media(max-width:970px){.overview .builder{margin-top:10px}
+.overview #fileinfo{display:none}
+.overview .wafer-pane{position:static}
+}
+
+
+</style></head>
   <body>
     <header class="app-header">
       <div class="brand">
-        <h1>CP DL Analysis</h1>
-        <span class="muted">晶圓電性分析</span>
+        <img src="data:image/webp;base64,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" alt=""><div><small>PP00　/　NOR FLASH</small><h1>CP DL Log 分析工具</h1></div>
       </div>
       <div class="actions">
-        <span class="status" id="status">完全離線 · 資料留在本機</span
-        ><button id="import" class="primary">匯入資料</button
+        <span class="status" id="status">檔案留在本機</span
+        ><button id="import" class="primary">匯入 CP DL</button
         ><button id="save-layout">儲存版面</button
         ><button id="load-layout">載入版面</button
         ><button id="export">匯出 CSV</button>
       </div>
     </header>
+<div id="viewtools" hidden>
+ <div class="viewmode"><button id="overview">圖表總覽</button><button id="edit">調整圖表</button></div>
+ <span id="fileinfo"></span>
+ <span id="countinfo"></span>
+</div>
     <input type="file" id="file" hidden /><input
       type="file"
       id="layout-file"
       accept=".json"
       hidden
     />
-    <main class="app" id="app">
+    <nav id="mobile"><button data-pane="map">晶圓圖</button><button data-pane="plots">分析圖表</button><button data-pane="params">參數篩選</button></nav>
+<main class="app" id="app">
       <aside class="sidebar">
         <div class="section-head">
-          <h2>參數</h2>
+          <h2>參數清單</h2>
           <small id="field-count">0 項</small>
         </div>
         <div class="sidebar-inner">
@@ -796,9 +1103,9 @@
           2026 PP00 · 本機離線分析
         </div>
       </aside>
-      <section class="wafer-pane">
+      <section class="wafer-pane"><div id="start"><div><h2>匯入晶圓量測資料</h2><p>將一份 CP DL 原始檔拖曳到這裡<br>或從電腦選取檔案</p><button class="primary" id="choose">選擇檔案</button><p>資料只在瀏覽器內處理，不會上傳。</p></div></div>
         <div class="section-head">
-          <h2>Wafer map <span class="pin">● 固定顯示</span></h2>
+          <h2>Wafer Map <span class="pin" id="colorName"></span></h2>
           <button id="wafer-png" class="icon" title="匯出 Wafer map PNG">
             PNG ↓
           </button>
@@ -839,19 +1146,13 @@
       </section>
       <section class="builder">
         <div class="section-head builder-head">
-          <h2>Graph Builder</h2>
+          <h2>圖表分析</h2><select id="jump" aria-label="快速前往圖表"><option>前往圖表</option></select>
           <button id="add-chart" class="primary">＋ 新增圖表</button>
         </div>
-        <div class="builder-hint">跨圖同步選取 · 選取不會自動篩除資料</div>
+        <div class="builder-hint">框選可同步標示各圖的 die，按「只看選取」才會篩選。</div>
         <div class="charts" id="charts">
           <div class="welcome chart wide">
-            <h2>從晶圓位置，找到電性關聯</h2>
-            <p>
-              匯入 CP DL 檔案，或先用示範資料體驗。<br />所有圖表都能追溯到同一顆
-              die。
-            </p>
-            <div><button id="demo">載入示範資料</button></div>
-            <small>不會將資料傳送到網路</small>
+            <h2>檔案格式</h2><p>前 5 行為檔頭，第 6 行為欄位名稱。<br>請保留 X、Y 座標與量測參數。</p><code>&lt;X&gt; &lt;Y&gt; &lt;ISB&gt; &lt;ICC&gt; &lt;CAT&gt;</code><p>一次匯入一份檔案。重複座標會重疊顯示。</p>
           </div>
         </div>
       </section>
@@ -1179,8 +1480,8 @@
                 });
       const colors = [
         "#287bc1",
-        "#639f92",
-        "#a17cc0",
+        "#009b87",
+        "#9954cb",
         "#d09448",
         "#6488ac",
         "#b6758c",
@@ -1292,6 +1593,7 @@
         return `<div class="shelf" data-role="${role}" tabindex="0" aria-label="${role} 參數放置區"><b>${role === "group" ? "分組" : role.toUpperCase()}</b>${fields.map((f) => `<span class="chip"><span title="${esc(f)}">${esc(f)}</span><button data-remove="${esc(f)}" aria-label="移除 ${esc(f)}">×</button></span>`).join("")}<button class="add-field" aria-label="加入 ${role} 參數">＋</button></div>`;
       }
       function renderCharts() {
+        $("jump").innerHTML = '<option value="">前往圖表</option>'+ S.charts.map((c,i)=>'<option value="'+c.id+'">'+(i+1)+' · '+({hist:'直方圖',box:'箱型圖',scatter:'散佈圖',matrix:'關聯矩陣'})[c.type]+'</option>').join('');
         plots = [];
         $("charts").innerHTML = S.charts.length
           ? S.charts
@@ -1400,6 +1702,11 @@
                   }),
               );
             });
+            el.dataset.kind=c.type;
+            const label=document.createElement("b");
+            label.className="chart-name";
+            label.textContent=({scatter:"散佈圖",hist:"直方圖",box:"箱型圖",matrix:"關聯矩陣"})[c.type];
+            el.querySelector(".chart-head").prepend(label);
             const pairs = A.pairs(c),
               container = el.querySelector(".facets");
             if (!pairs.length) {
@@ -1601,6 +1908,7 @@
         };
       }
       function drawLegend(p, g) {
+        p.legend.dataset.group = p.c.group || "";
         p.legend.innerHTML = p.c.group
           ? g.keys
               .slice(0, 24)
@@ -1626,7 +1934,7 @@
         }
       }
       function note(p, n, total, extra = "") {
-        p.note.textContent = `有效 N=${n.toLocaleString()} · 排除 ${total - n} 筆缺值／不適用尺度${extra ? " · " + extra : ""}`;
+        p.note.textContent = document.body.classList.contains("overview") && n===total ? `N = ${n.toLocaleString()}${extra ? "　·　"+extra : ""}` : `有效 N=${n.toLocaleString()} · 排除 ${total - n} 筆缺值／不適用尺度${extra ? " · " + extra : ""}`;
       }
       function drawScatter(p, rows) {
         const c = p.c,
@@ -1665,7 +1973,7 @@
               );
         const reg = A.correlation(items);
         if (c.trend && reg) {
-          ctx.strokeStyle = "#405b7b";
+          ctx.strokeStyle = "#344b69";
           ctx.lineWidth = 1.3;
           ctx.beginPath();
           ctx.moveTo(sx(xd[0]), sy(reg.slope * xd[0] + reg.intercept));
@@ -1869,7 +2177,7 @@
               0,
               Math.min(1, (n - range[0]) / (range[1] - range[0])),
             );
-            return `rgb(${Math.round(220 - 195 * u)},${Math.round(239 - 126 * u)},${Math.round(239 - 66 * u)})`;
+            return `rgb(${Math.round(194 - 157 * Math.min(u*3,1))},${Math.round(239 - 181 * Math.sqrt(u))},${Math.round(238 - 90 * u)})`;
           };
         ctx.save();
         ctx.beginPath();
@@ -2060,8 +2368,10 @@
         canvas.addEventListener("lostpointercapture", cancel);
       }
       function renderStats() {
+        $("colorName").textContent = S.wafer || "";
         const rows = activeRows(),
           sel = selectedRows();
+        $("countinfo").textContent = '選取 '+sel.length.toLocaleString()+' / '+rows.length.toLocaleString()+' dies';
         $("selected-count").textContent = `${sel.length.toLocaleString()} dies`;
         $("filter-selection").disabled = !sel.length;
         $("reset-filter").disabled = !S.filter && !S.rules.length;
@@ -2137,6 +2447,10 @@
       observer.observe(waferPlot.wrap);
       function loadData(text, filename) {
         const d = A.parseDL(text);
+        $("fileinfo").textContent=filename;
+        $("viewtools").hidden=false;
+        setOverview(true);
+        document.body.classList.add("ready"); switchPane("map");
         groupCache.clear();
         Object.assign(S, {
           rows: d.rows,
@@ -2155,22 +2469,25 @@
           a = nums[0] || "X",
           b = nums[1] || a;
         S.wafer = a;
+        const group = d.fields.some(f => f.name === "CAT") ? "CAT" : "";
         S.charts = [
-          chart("scatter", { x: [a], y: [b] }),
-          chart("hist", { x: [a], wide: false }),
-          chart("box", {
-            y: [b],
-            group: d.fields.some((f) => f.name === "CAT") ? "CAT" : "",
-            wide: false,
-          }),
+          chart("scatter", { x: [a], y: [b], trend: true, group }),
+          chart("hist", { x: [nums[2] || a], group, wide: false }),
+          chart("box", { y: [b], group, wide: false }),
         ];
+        // Compare distinct measurement pairs only when the file has enough fields.
+        if (nums.length >= 3) {
+          S.charts.push(chart("matrix", {
+            x: nums.slice(0, 2), y: nums.slice(2, 4), trend: true,
+          }));
+        }
         S.active = S.charts[0].id;
         $("wafer-param").innerHTML = fieldOptions(S.fields, a);
         $("wafer-log").checked = false;
         $("search").value = "";
         $("filename").textContent = filename;
         $("status").textContent =
-          `${S.rows.length.toLocaleString()} 筆 · 完全離線`;
+          `${S.rows.length.toLocaleString()} 筆 · 本機分析`;
         $("chosen-label").textContent = "點選參數，再選擇加入位置";
         $("zoom-label").textContent = "100%";
         const notices = [];
@@ -2428,6 +2745,8 @@
       };
       function restoreLayout(raw) {
         const layout = A.validateLayout(raw, S.fields);
+        setOverview(false);
+        switchPane("plots");
         S.wafer = layout.wafer;
         S.waferLog = layout.waferLog;
         S.charts = layout.charts.map((c) => chart(c.type, c));
@@ -2452,34 +2771,29 @@
         }
         e.target.value = "";
       };
-      function demo() {
-        let seed = 43;
-        const random = () => {
-          seed = (seed * 1664525 + 1013904223) >>> 0;
-          return seed / 4294967296;
-        };
-        const lines = [
-          "CP DL Demo",
-          "Synthetic data",
-          "Not production data",
-          "Single wafer",
-          "Units: ISB uA; ICC mA; VTH V; TCLQX ns",
-          "<X> <Y> <ISB> <ICC> <VTH> <TCLQX> <CAT>",
-        ];
-        for (let y = -24; y <= 24; y++)
-          for (let x = -24; x <= 24; x++) {
-            if (x * x + y * y > 24 * 24 || (y < -22 && Math.abs(x) < 2))
-              continue;
-            const edge = x > 13 && y < -8,
-              isb = 0.2 + random() * 0.6 + (edge ? random() * 3 : 0),
-              icc = 0.3 + isb * 0.25 + random() * 0.15;
-            lines.push(
-              `${x} ${y} ${isb.toFixed(4)} ${icc.toFixed(4)} ${(2.4 + isb * 0.12 + random() * 0.2).toFixed(4)} ${(10 + random() * 3).toFixed(3)} ${edge ? 3 : x > 0 ? 2 : 1}`,
-            );
-          }
-        loadData(lines.join("\n"), "示範資料（非實際量測）");
+      function setOverview(on){
+        document.body.classList.toggle("overview",on);
+        $("overview").setAttribute("aria-pressed",String(on));
+        $("edit").setAttribute("aria-pressed",String(!on));
+        if(on) switchPane("map");
+        for(const panel of document.querySelectorAll(".builder,.wafer-pane"))panel.scrollTop=0;
+        scheduleDraw();
       }
-      $("demo").onclick = demo;
+      $("overview").onclick=()=>setOverview(true);
+      $("edit").onclick=()=>{setOverview(false);switchPane("plots")};
+      function switchPane(name){
+        document.body.dataset.pane=name;
+        document.querySelectorAll('[data-pane]:is(button)').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pane===name));
+        scheduleDraw();
+      }
+      document.querySelectorAll('#mobile button').forEach(b=>b.onclick=()=>{switchPane(b.dataset.pane);window.scrollTo(0,0)});
+      $("jump").onchange=()=>{
+        const chart=document.querySelector('[data-chart="'+$("jump").value+'"]');
+        if(chart)chart.scrollIntoView({block:'start'});
+        $("jump").selectedIndex=0;
+      };
+      $("choose").onclick=()=>$("file").click();
+      switchPane('map');
       window.addEventListener("resize", scheduleDraw);
       scheduleDraw();
     </script>
