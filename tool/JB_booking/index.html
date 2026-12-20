@@ -4,48 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PP00 竹北借機系統</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./static/css/style.css?v=20261007-floor-fit">
-</head>
-<body>
-    <div class="app-layout">
-        <!-- 手機版頂部導覽列 -->
-        <header class="mobile-header">
-            <button id="menuToggleBtn" class="btn-menu-toggle" aria-label="開啟選單">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M3 12h18M3 6h18M3 18h18"/>
-                </svg>
-            </button>
-            <span class="mobile-brand-title">PP00 Tester</span>
-        </header>
-        
-        <!-- 左側控制面板 Sidebar -->
-        <aside class="sidebar">
-            <!-- 手機版側邊欄關閉按鈕 -->
-            <div class="sidebar-mobile-close">
-                <button id="menuCloseBtn" class="btn-menu-close">&times;</button>
-            </div>
-            <div class="sidebar-brand">
-                <h1 class="app-title">PP00 Tester</h1>
-                <span class="version">PP32 YPLU</span>
-            </div>
-            
-            <!-- 檢視模式 -->
-            <div class="control-section">
-                <h2 class="section-title">檢視模式</h2>
-                <div class="button-group-vertical">
-                    <button id="floorViewBtn" class="btn btn-secondary btn-block">平面圖模式</button>
-                    <button id="cardViewBtn" class="btn btn-secondary btn-block">卡片模式</button>
-                </div>
-            </div>
-
-            <!-- 月份導航與精緻小行事曆 -->
-            <div class="control-section">
-                <div class="calendar-nav">
+<link rel="icon" href="jb.png"><link rel="stylesheet" href="./static/css/style.css?v=20261007-floor-fit"><link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="map.css"></head>
+<body class="timeline">
+<header class="top">
+<button id="menuToggleBtn" aria-label="選擇日期及機台">☰</button>
+<img src="jb.png" alt=""><h1>竹北借機系統</h1><span class="lab">PP00　/　竹北 4F LAB</span>
+<div class="right">
+<button onclick="refreshData()" title="重新整理" aria-label="重新整理"><i data-i="refresh"></i></button>
+<button aria-label="當月統計" onclick="showMonthlyReport()"><i data-i="chart"></i>當月統計</button>
+<button aria-label="匯出 CSV" onclick="exportReport()"><i data-i="down"></i>匯出 CSV</button></div>
+</header>
+<div class="app-layout">
+<aside class="sidebar">
+<div class="sidebar-mobile-close"><button id="menuCloseBtn" class="btn-menu-close">×</button></div>
+<section class="paper calendar">
+<div class="calendar-nav">
                     <h2 class="section-title" id="currentMonth">Loading...</h2>
                     <div class="calendar-nav-btns">
                         <button class="btn btn-icon" onclick="previousMonth()">&lsaquo;</button>
-                        <button class="btn btn-today" onclick="goToToday()">Today</button>
+                        <button class="btn btn-today" onclick="goToToday()">今天</button>
                         <button class="btn btn-icon" onclick="nextMonth()">&rsaquo;</button>
                     </div>
                 </div>
@@ -61,37 +39,31 @@
                     </div>
                     <div class="calendar-grid" id="calendarGrid"></div>
                 </div>
-            </div>
-
-            <!-- 報表管理 -->
-            <div class="control-section">
-                <h2 class="section-title">報表管理</h2>
-                <div class="button-group-vertical">
-                    <button class="btn btn-secondary btn-block" onclick="refreshData()">重新整理</button>
-                    <button class="btn btn-accent btn-block" onclick="exportReport()">匯出報告 (CSV)</button>
-                    <button class="btn btn-accent btn-block" onclick="showMonthlyReport()">當月統計報告</button>
-                </div>
-            </div>
-        </aside>
-        
-        <!-- 右側主內容區 -->
-        <main class="main-content">
-            <div class="content-header">
-                <h2 class="current-date-title" id="selectedDateTitle">Loading...</h2>
-                <div id="testerGroupNav" class="tester-group-nav" style="display: none;"></div>
-            </div>
             
-            <div class="schedule-container">
+</section>
+<section class="paper filters"><h3>機台系列</h3><div id="series"></div></section>
+</aside>
+<main class="main-content">
+<div class="heading"><h2 id="selectedDateTitle" hidden></h2><h2 id="date"></h2>
+<div class="switch"><button id="timeBtn"><i data-i="time"></i>時間軸</button><button id="cardViewBtn"><i data-i="grid"></i>卡片</button><button id="floorViewBtn"><i data-i="map"></i>平面圖</button></div></div>
+<div id="testerGroupNav" class="tester-group-nav"></div>
+<section id="schedule" class="paper">
+<div class="toolbar"><label><i data-i="find"></i><input type="search" placeholder="搜尋機台" aria-label="搜尋機台" id="search"></label>
+<div class="key"><span>已預約</span><span>我的預約</span></div>
+<button id="shift">08:00 – 20:00</button></div>
+<div id="board"></div>
+<div class="tip"><i data-i="info"></i>點選空白時段新增預約，點選色塊查看預約資訊。</div></section>
+<div class="schedule-container">
                 <!-- 卡片模式：改為分組容器 -->
                 <div class="tester-list-grouped" id="testerList"></div>
                 
                 <!-- 平面圖模式 -->
                 <div id="floorPlanView" class="floor-plan-view" style="display: none;">
-                    <div class="floor-plan-header">
-                        <div id="floorPlanTitle" class="floor-plan-title">竹北4F LAB</div>
-                        <div class="floor-plan-hint">點擊 T* 機台方塊可直接預約</div>
-                      </div>
-                      <div id="floorPlanCanvas" class="floor-plan-canvas"></div>
+                    <div class="mapbar"><strong id="floorPlanTitle">竹北4F LAB</strong><div><button id="less" aria-label="縮小">−</button><output id="ratio">100%</output><button id="more" aria-label="放大">＋</button><button id="fit">全圖</button></div></div>
+<div id="viewport"><div id="floorPlanCanvas" class="floor-plan-canvas"></div></div>
+<div class="legend"><span>尚無預約</span><span>已有預約</span><small>雙指縮放，放大後單指拖曳</small></div>
+<div id="locate"><select id="machine" aria-label="定位機台"></select><button id="reserve">查看與預約</button></div>
+<div id="directory"></div>
                 </div>
             </div>
             
@@ -144,7 +116,7 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="closeModal()">取消</button>
-                <button class="btn btn-primary" onclick="saveAppointment()">確定</button>
+                <button class="btn btn-primary" onclick="saveAppointment()">確認試約</button>
             </div>
         </div>
     </div>
@@ -191,5 +163,5 @@
 
     <script src="./static/js/config.js"></script>
     <script src="./static/js/app.js?v=20261007-floor-fit"></script>
-</body>
+<script src="lab.js"></script><script src="map.js"></script></body>
 </html>
