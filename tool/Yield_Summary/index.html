@@ -6,7 +6,14 @@
 <button id="expand" aria-controls="steps" aria-expanded="true">收合說明 ⌃</button></div>
 <div id="steps"><div class="step"><div class="step-title"><b>1</b>登入 PP00 Portal</div>
 <p>請使用有 WEC 權限的帳號登入，並確認電腦已連上公司內網。</p><a class="portal" href="../../" target="_blank" rel="noopener">開啟 PP00 Portal ↗</a></div>
-<div class="step"><div class="step-title"><b>2</b>下載兩個檔案</div><p>將兩個檔案放在同一個資料夾，保留原檔名。</p><div class="downloads"><a download="proxy.bat" href="./proxy.bat">↓　proxy.bat</a><a download="proxy.py" href="./proxy.py">↓　proxy.py</a></div></div>
+<div class="step">
+  <div class="step-title"><b>2</b>從共用資料夾取得檔案</div>
+  <p>複製下方路徑，貼到 Windows 檔案總管的位址列，按 Enter 開啟。</p>
+  <code id="share-path" style="display:block;overflow-wrap:anywhere;user-select:all;background:#eef4fc;color:#153b65;padding:8px;border-radius:6px">\\wectinfo02\PP00\yplu\Software\Yield_Summary\</code>
+  <button type="button" id="copy-share-path" style="margin-top:8px;background:#155fc9;color:white">複製路徑</button>
+  <span role="status" id="copy-result"></span>
+  <p>將 <strong>proxy.bat</strong> 和 <strong>proxy.py</strong> 複製到本機同一個資料夾。</p>
+</div>
 <div class="step"><div class="step-title"><b>3</b>啟動並保持視窗開啟</div><p>在 Windows 連按兩下 <strong>proxy.bat</strong>。看到「就緒」後，等上方顯示「已連線」再擷取資料。</p><p class="note">若未安裝 Python，首次執行會自動安裝。</p></div></div></section>
 </div>
 
@@ -64,4 +71,21 @@
 <script src="js/wec_token.js"></script>
 <script src="js/cp_tool.js?v=setup1"></script>
 <script src="js/ft_tool.js"></script>
-<script src="js/yield-ui.js?v=setup1"></script></body></html>
+<script src="js/yield-ui.js?v=setup1"></script><script>
+document.getElementById('copy-share-path').addEventListener('click', async () => {
+  const path = document.getElementById('share-path');
+  const result = document.getElementById('copy-result');
+  try {
+    await navigator.clipboard.writeText(path.textContent);
+    result.textContent = '路徑已複製';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(path);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    result.textContent = '請按 Ctrl+C 複製選取的路徑';
+  }
+});
+</script>
+</body></html>
