@@ -4,7 +4,40 @@ let cp=true,groups=[],lots={},counts={},messages={},drafts={};
 const aside=document.querySelector('aside');
 const today=new Date();
 $('end-date').value=new Date(today-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-if(location.protocol==='https:') $('https-proxy-alert').style.display='block';
+$('expand').onclick=()=>setSetupOpen($('steps').hidden);
+function setSetupOpen(open){
+ $('steps').hidden=!open;
+ $('expand').setAttribute('aria-expanded',String(open));
+ $('expand').textContent=open?'收合說明 ⌃':'設定與下載 ⌄';
+}
+let connectedBefore=false;
+window.showYieldConnection=(ok,text)=>{
+ const panel=$('setup');
+ const secure=location.protocol==='https:';
+ const login=/登入|權限/.test(text);
+ let mode=ok?'ok':login?'login':'offline';
+ let message=text;
+ if(!secure){
+   mode=ok?'ok':'direct';
+   $('expand').hidden=true;
+   if(ok) message='已連線，可擷取 CP／FT 資料。';
+ }else if(ok){
+   message='擷取資料期間請保持代理程式視窗開啟。';
+ }else if(text==='需啟動 proxy.bat'){
+   mode=connectedBefore?'error':'offline';
+   message=connectedBefore?'連線中斷。請確認公司內網連線，若代理程式視窗已關閉，請重新執行 proxy.bat。':'尚未連線。請確認公司內網連線並啟動代理程式，才能擷取 CP／FT 資料。';
+ }else if(!login){
+   mode='error';
+ }
+ if(ok)connectedBefore=true;
+ if(panel.dataset.mode!==mode){
+   setSetupOpen(secure&&!ok);
+   panel.dataset.mode=mode;
+   $('setup-title').textContent=!secure?'VSC 連線狀態':ok?'代理程式已連線':'代理程式設定與下載';
+   panel.querySelector('.signal').textContent=ok?'✓':'!';
+ }
+ if($('status').textContent!==message)$('status').textContent=message;
+};
 initCP();initFT();
 function update(){
  const ready=!$('export-btn').disabled;
