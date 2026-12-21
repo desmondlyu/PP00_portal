@@ -47,7 +47,7 @@ const getToolUrl = (tool) => {
 };
 
 const PP00_AGENT_FLOATING_URL =
-  'https://m365.cloud.microsoft/chat/?titleId=T_a49b0530-b9c3-2b20-ec6b-58c35253d255';
+  'https://m365.cloud.microsoft/chat/?titleId=T_126fce13-a8f5-48aa-a938-46e38c81a75b';
 
 function LoginView({ checkingSession = false }) {
   const [account, setAccount] = useState('');
