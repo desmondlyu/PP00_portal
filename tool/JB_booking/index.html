@@ -6,7 +6,7 @@
     <title>PP00 竹北借機系統</title>
 <link rel="icon" href="jb.png"><link rel="stylesheet" href="./static/css/style.css?v=20261007-floor-fit"><link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="map.css"></head>
-<body class="timeline">
+<body>
 <header class="top">
 <button id="menuToggleBtn" aria-label="選擇日期及機台">☰</button>
 <img src="jb.png" alt=""><h1>竹北借機系統</h1><span class="lab">PP00　/　竹北 4F LAB</span>
@@ -45,8 +45,8 @@
 </aside>
 <main class="main-content">
 <div class="heading"><h2 id="selectedDateTitle" hidden></h2><h2 id="date"></h2>
-<div class="switch"><button id="timeBtn"><i data-i="time"></i>時間軸</button><button id="cardViewBtn"><i data-i="grid"></i>卡片</button><button id="floorViewBtn"><i data-i="map"></i>平面圖</button></div></div>
-<div id="testerGroupNav" class="tester-group-nav"></div>
+<div class="switch"><button id="timeBtn"><i data-i="time"></i>時間軸</button><button id="cardViewBtn"><i data-i="grid"></i>卡片</button><button id="floorViewBtn" class="view-btn-active"><i data-i="map"></i>平面圖</button></div></div>
+<div id="testerGroupNav" style="display: none;" class="tester-group-nav"></div>
 <section id="schedule" class="paper">
 <div class="toolbar"><label><i data-i="find"></i><input type="search" placeholder="搜尋機台" aria-label="搜尋機台" id="search"></label>
 <div class="key"><span>已預約</span><span>我的預約</span></div>
@@ -55,10 +55,10 @@
 <div class="tip"><i data-i="info"></i>點選空白時段新增預約，點選色塊查看預約資訊。</div></section>
 <div class="schedule-container">
                 <!-- 卡片模式：改為分組容器 -->
-                <div class="tester-list-grouped" id="testerList"></div>
+                <div class="tester-list-grouped" id="testerList" style="display: none;"></div>
                 
                 <!-- 平面圖模式 -->
-                <div id="floorPlanView" class="floor-plan-view" style="display: none;">
+                <div id="floorPlanView" class="floor-plan-view" style="display: block;">
                     <div class="mapbar"><strong id="floorPlanTitle">竹北4F LAB</strong><div><button id="less" aria-label="縮小">−</button><output id="ratio">100%</output><button id="more" aria-label="放大">＋</button><button id="fit">全圖</button></div></div>
 <div id="viewport"><div id="floorPlanCanvas" class="floor-plan-canvas"></div></div>
 <div class="legend"><span>尚無預約</span><span>已有預約</span><small>雙指縮放，放大後單指拖曳</small></div>
