@@ -1148,6 +1148,8 @@
     document.getElementById('status-msg').style.color = color;
   }
 
+  window.groupsCP = () => computeCPSummary(cpSummaryGroupBy);
+
   // Expose globally
   window.initCP = initCP;
   window.switchTabCP = switchTabCP;

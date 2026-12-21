@@ -1,65 +1,12 @@
-<!DOCTYPE html>
-<html lang="zh-Hant-TW">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CP/FT VSC Yield Summary</title>
-  <link rel="stylesheet" href="css/style.css">
-  <script src="libs/xlsx.full.min.js"></script>
-</head>
-<body>
-  <!-- 頂部 Bento 標頭 -->
-  <header style="display:flex; justify-content:space-between; align-items:center; padding-bottom:16px; border-bottom:1px solid rgba(255, 255, 255, 0.08); margin-bottom:24px;">
-    <div>
-      <h1 style="font-size:20px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase;">CP/FT VSC Yield Summary</h1>
-    </div>
-    <!-- API 連線狀態燈 -->
-    <div style="display:flex; align-items:center; gap:8px;">
-      <span id="conn-status-dot" style="width:10px; height:10px; background-color:#e31a22; display:inline-block; border-radius:50%;"></span>
-      <span id="conn-status-text" style="font-size:11px; font-weight:700; text-transform:uppercase; color:#a1a1aa;">Disconnected</span>
-    </div>
-  </header>
-
-  <!-- HTTPS Proxy 提示框 -->
-  <div id="https-proxy-alert" style="display:none; background:rgba(245, 158, 11, 0.1); border:1px solid rgba(245, 158, 11, 0.25); border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:12px; color:#f59e0b; line-height:1.6;">
-    <span style="font-weight:700; display:block; margin-bottom:4px; font-size:13px;">⚠️ HTTPS 環境 API 連線須知</span>
-    偵測到目前處於 GitHub Pages (HTTPS) 環境下。請先完成以下步驟，下載檔案後放置於同一個資料夾，雙擊執行 <strong>proxy.bat</strong> 後，再執行資料擷取功能：
-    <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
-      <span style="color:#34d399; font-weight:700;">
-        1. 第一次執行proxy.bat會偵測是否有安裝python，如果沒有系統會自動幫你安裝
-      </span>
-      <span id="dl-proxy-bat" style="color:#60a5fa; text-decoration:underline; font-weight:700; cursor:pointer;">2. 下載 proxy.bat</span>
-      <span id="dl-proxy-py" style="color:#60a5fa; text-decoration:underline; font-weight:700; cursor:pointer;">3. 下載 proxy.py</span>
-    </div>
-  </div>
-
-  <div class="app-container">
-    <!-- 左側控制面板 -->
-    <aside class="control-panel">
-      <div>
-        <label for="lot-input" id="lot-label">Lot No</label>
-        <input type="text" id="lot-input" class="input-field font-mono" placeholder="例: D65059630002" value="D65059630002">
-      </div>
-
-      <div>
-        <label>日期範圍 (不選則預設 30 天)</label>
-        <div style="display:flex; gap:10px;">
-          <div class="date-input-wrapper" style="position:relative; flex:1;">
-            <input type="date" id="start-date" class="input-field font-mono" style="margin-bottom:0; cursor:pointer;">
-          </div>
-          <div class="date-input-wrapper" style="position:relative; flex:1;">
-            <input type="date" id="end-date" class="input-field font-mono" style="margin-bottom:0; cursor:pointer;">
-          </div>
-        </div>
-      </div>
-
-      <!-- CP 站點多選 (僅在 CP 頁籤顯示) -->
-      <div id="cp-steps-section">
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>VSC CP/FT Yield Auto Summary</title><link rel=stylesheet href=css/yield.css>
+<body><header><img alt="" src="data:image/webp;base64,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" width=57 height=57><div><small>PP00　/　NOR FLASH</small><h1>VSC CP/FT Yield Auto Summary</h1></div><nav><button id=cp class=active>CP 晶圓測試</button><button id=ft>FT 成品測試</button></nav><button disabled id=export-btn>↓　匯出 Excel</button></header>
+<div class=layout><aside><h2>查詢條件</h2><label for=lot-input>批號　Lot No.</label><input id=lot-input  placeholder="多筆批號以逗號分隔"><label for=start-date>測試日期</label><input id=start-date type=date><input aria-label="結束日期" id=end-date type=date>
+<div id="cp-steps-section">
         <div class="steps-header">
-          <label>站點選擇 (Step ID)</label>
+          <label>測試站點</label>
           <div class="steps-actions">
             <button type="button" id="cp-steps-select-all" class="step-action-btn">全選</button>
-            <button type="button" id="cp-steps-deselect-all" class="step-action-btn">全不選</button>
+            <button type="button" id="cp-steps-deselect-all" class="step-action-btn">清除</button>
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:rgba(13, 27, 42, 0.5); padding:10px; border:1px solid rgba(255, 255, 255, 0.1); border-radius:6px; max-height:160px; overflow-y:auto;" id="cp-steps-container">
@@ -69,85 +16,22 @@
 
       <!-- FT MSS 上傳 (僅在 FT 頁籤顯示) -->
       <div id="ft-mss-section" style="display:none;">
-        <label for="mss-file">上傳 MSS Excel (對應名稱與過濾)</label>
+        <label for="mss-file">MSS Excel 測項對應</label>
         <input type="file" id="mss-file" accept=".xlsx, .xls" class="input-field" style="border:1px dashed rgba(255, 255, 255, 0.2); padding:12px; cursor:pointer;">
-        <p id="mss-info" style="font-size:11px; color:#71717a; margin-top:-10px; font-weight:600;"></p>
+        <p id="mss-info" style="font-size:11px; color:#71717a; margin-top:5px; font-weight:600;"></p>
       </div>
 
-      <button id="fetch-btn" class="btn">擷取資料</button>
-      <button id="export-btn" class="btn" style="background-color:#71717a;" disabled>匯出 Excel</button>
-    </aside>
-
-    <!-- 右側主工作區 -->
-    <main class="main-panel">
-      <nav class="tabs-nav">
-        <button class="tab-btn active" id="tab-cp">VSC CP Tool</button>
-        <button class="tab-btn" id="tab-ft">VSC FT Tool</button>
-      </nav>
-
-      <!-- 狀態進度提示 -->
-      <div id="status-bar" style="background:rgba(13, 27, 42, 0.3); border-bottom:1px solid rgba(255, 255, 255, 0.08); padding:10px 16px; font-size:11px; color:#a1a1aa; font-weight:600; display:flex; justify-content:space-between;">
-        <span id="status-msg">READY</span>
-        <span id="data-count-msg">0 RECORDS</span>
-      </div>
-
-      <!-- 頁籤內容 A: 數據表格與 Fail-safe -->
-      <section id="tab-content-data" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
-        <div class="table-container" id="table-view" style="display:none;">
-          <table id="data-table">
-            <thead><tr id="table-headers"></tr></thead>
-            <tbody id="table-rows"></tbody>
-          </table>
-        </div>
-
-        <!-- CP 統計摘要框架 (僅在 CP 頁籤有資料時顯示) -->
-        <div id="cp-summary-panel" class="summary-panel" style="display:none;">
-          <div class="summary-panel-header">
-            <div class="summary-panel-title-group">
-              <span class="summary-panel-title">CP 統計摘要 (YIELD &amp; TOP 5 FAIL ITEM)</span>
-              <span id="cp-summary-meta" class="summary-panel-meta"></span>
-            </div>
-            <div class="summary-mode-switch" role="group" aria-label="CP 統計分組方式">
-              <button type="button" id="cp-summary-by-step" class="summary-mode-btn active">By STEP_ID</button>
-              <button type="button" id="cp-summary-by-lot" class="summary-mode-btn">By LOT_ID</button>
-            </div>
-          </div>
-          <div class="summary-table-container">
-            <table id="cp-summary-table" class="summary-table">
-              <thead><tr id="cp-summary-headers"></tr></thead>
-              <tbody id="cp-summary-rows"></tbody>
-            </table>
-          </div>
-        </div>
-        
-        <!-- Fail-safe JSON 貼上區 -->
-        <div id="failsafe-view" style="flex:1; display:flex; flex-direction:column; padding:20px; gap:12px;">
-          <label style="margin-bottom:0;">手動貼上 API JSON 數據</label>
-          <textarea id="json-paste-area" class="font-mono" style="flex:1; background:rgba(13, 27, 42, 0.5); color:#10b981; border:1px solid rgba(255, 255, 255, 0.1); border-radius:8px; padding:12px; font-size:11px; outline:none; resize:none; transition: all 0.2s ease;" placeholder='[{"step_id": "DS00", "param_id": "Yield", ...}] 或 {"Value": [...]}'></textarea>
-          <button id="failsafe-process-btn" class="btn" style="background-color:#10b981;">解析並處理貼上數據</button>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-  <!-- 頁尾資訊與授權 -->
-  <footer class="app-footer">
-    <p class="app-footer-title">CP/FT VSC Yield Summary by PP32 YPLu (Desmond)</p>
-    <p class="app-footer-detail">Contact: <a href="mailto:yplu@winbond.com">yplu@winbond.com</a> ｜ Copyright © 2026 PP32 YPLu (Desmond) ｜ MIT License</p>
-  </footer>
-
-  <!-- 加密 Excel 警告 dialog -->
-  <dialog id="encrypted-file-dialog" style="border:none;border-radius:12px;padding:28px;max-width:380px;width:90%;background:#1e2030;color:#e5e7eb;box-shadow:0 24px 60px rgba(0,0,0,0.6);">
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.7;">⚠️ 系統無法分析受保護的 Excel 檔案，請解除加密設定後重新上傳。參考圖片</p>
-    <img src="../../unlock_irm.jpg" alt="解除保護說明" style="max-width:100%;border-radius:8px;display:block;">
-    <div style="text-align:right;margin-top:16px;">
-      <button onclick="document.getElementById('encrypted-file-dialog').close()" style="padding:6px 18px;background:#3b82f6;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;">關閉</button>
-    </div>
-  </dialog>
-
-  <!-- CP 柏拉圖彈窗 -->
-  <dialog id="cp-pareto-dialog" class="pareto-dialog">
+      
+<button id=go>擷取資料</button><p id=notice role=status><span id=status-msg></span></p><details><summary>手動貼上 JSON</summary><div id=failsafe-view><textarea id=json-paste-area aria-label="API JSON" placeholder="貼上 API 回傳內容"></textarea><button id=process>解析資料</button></div></details><details id="https-proxy-alert" style="display:none"><summary>代理程式設定與下載</summary><p>將這兩個檔案放在同一個資料夾，執行 proxy.bat 並保持視窗開啟。第一次執行時若未安裝 Python，會自動安裝。</p><a id=dl-proxy-bat href="./proxy.bat" download>下載 proxy.bat</a>　<a id=dl-proxy-py href="./proxy.py" download>下載 proxy.py</a></details></aside>
+<main><div class=heading><h2 id=title>CP 良率總覽</h2><span id=info></span><div id=modes><button id=cp-summary-by-step class=active>依站點</button><button id=cp-summary-by-lot>依批號</button></div></div>
+<div class=connection><i id=conn-status-dot></i><span id=conn-status-text>確認連線中</span></div>
+<section id=empty><img alt="" src="data:image/webp;base64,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" width=84><h2>查詢測試良率</h2><p id=hint></p><button id=start>設定查詢條件</button></section><div id=results hidden><div class=charts><section><div class=row><h3 id=trend>各站平均良率</h3><span id=low></span></div><div class=scroll><div id=plot><canvas></canvas><div id=points></div></div></div></section>
+<section><div class=row><h3>主要失敗測項</h3><select id=pick aria-label="選擇群組"></select></div><div id=bars></div></section></div>
+<section id=cp-summary-panel><div class=row><h3>良率與前五大失敗測項</h3><span>點選站點或批號查看柏拉圖 ↗</span></div><div class=scroll><table id=cp-summary-table><thead><tr id=cp-summary-headers></tr></thead><tbody id=cp-summary-rows></tbody></table></div></section>
+<section><div class=row><h3 id=detail>晶圓明細</h3><span id=data-count-msg></span></div><div class=scroll id=table-view><table id=data-table><thead><tr id=table-headers></tr></thead><tbody id=table-rows></tbody></table></div></section></div><footer>PP32 YPLu (Desmond)　·　VSC Yield Summary　·　<a href="mailto:yplu@winbond.com">聯絡作者</a>　·　2026 MIT License</footer></main></div>
+<span id=cp-summary-meta hidden></span>
+<dialog id=encrypted-file-dialog>請解除 Excel 檔案保護後再上傳。<img style="display:block;max-width:75vw" src="../../unlock_irm.jpg" alt="解除保護說明"><form method=dialog><button>關閉</button></form></dialog>
+<dialog id="cp-pareto-dialog" class="pareto-dialog">
     <div class="pareto-dialog-header">
       <div class="pareto-title-block">
         <h2 id="cp-pareto-title" class="pareto-title">SORT BY STEP ID</h2>
@@ -165,112 +49,9 @@
     <div id="cp-pareto-body" class="pareto-grid"></div>
   </dialog>
 
-  <!-- 載入核心 JS 腳本 -->
-  <script src="js/wec_token.js"></script>
-  <script src="js/cp_tool.js"></script>
-  <script src="js/ft_tool.js"></script>
-  <script>
-    // 全域 Tab 切換與初始化
-    let currentTab = 'CP';
-
-    const tabCP = document.getElementById('tab-cp');
-    const tabFT = document.getElementById('tab-ft');
-    const cpStepsSec = document.getElementById('cp-steps-section');
-    const ftMssSec = document.getElementById('ft-mss-section');
-    const failsafeView = document.getElementById('failsafe-view');
-    const tableView = document.getElementById('table-view');
-    const dataView = document.getElementById('tab-content-data');
-    const lotInput = document.getElementById('lot-input');
-    const lotLabel = document.getElementById('lot-label');
-
-    tabCP.addEventListener('click', () => {
-      currentTab = 'CP';
-      tabCP.classList.add('active');
-      tabFT.classList.remove('active');
-      cpStepsSec.style.display = 'block';
-      ftMssSec.style.display = 'none';
-      dataView.style.display = 'flex';
-      lotLabel.innerText = "Lot No";
-      lotInput.value = "D65059630002";
-      if (window.switchTabCP) window.switchTabCP();
-    });
-
-    tabFT.addEventListener('click', () => {
-      currentTab = 'FT';
-      tabFT.classList.add('active');
-      tabCP.classList.remove('active');
-      cpStepsSec.style.display = 'none';
-      ftMssSec.style.display = 'block';
-      dataView.style.display = 'flex';
-      lotLabel.innerText = "Lot No";
-      lotInput.value = "6346D5000ZV";
-      if (window.switchTabFT) window.switchTabFT();
-    });
-
-    // 統一按鈕分發，消除 Race Condition 衝突
-    document.getElementById('fetch-btn').addEventListener('click', () => {
-      if (currentTab === 'CP') {
-        if (window.onFetchCP) window.onFetchCP();
-      } else if (currentTab === 'FT') {
-        if (window.onFetchFT) window.onFetchFT();
-      }
-    });
-
-    document.getElementById('export-btn').addEventListener('click', () => {
-      if (currentTab === 'CP') {
-        if (window.onExportCP) window.onExportCP();
-      } else if (currentTab === 'FT') {
-        if (window.onExportFT) window.onExportFT();
-      }
-    });
-
-    document.getElementById('failsafe-process-btn').addEventListener('click', () => {
-      if (currentTab === 'CP') {
-        if (window.onProcessFailsafeCP) window.onProcessFailsafeCP();
-      } else if (currentTab === 'FT') {
-        if (window.onProcessFailsafeFT) window.onProcessFailsafeFT();
-      }
-    });
-
-    // 偵測並顯示 HTTPS 代理提示框與隱藏下載路徑處理
-    const isSecure = window.location.protocol === 'https:';
-    if (isSecure) {
-      const alertBox = document.getElementById('https-proxy-alert');
-      if (alertBox) alertBox.style.display = 'block';
-
-      // 隱藏真實下載路徑
-      const triggerDownload = (fileName) => {
-        const tempLink = document.createElement('a');
-        tempLink.style.display = 'none';
-        tempLink.href = './' + fileName;
-        tempLink.setAttribute('download', fileName);
-        document.body.appendChild(tempLink);
-        tempLink.click();
-        document.body.removeChild(tempLink);
-      };
-
-      const btnBat = document.getElementById('dl-proxy-bat');
-      const btnPy = document.getElementById('dl-proxy-py');
-      if (btnBat) btnBat.addEventListener('click', () => triggerDownload('proxy.bat'));
-      if (btnPy) btnPy.addEventListener('click', () => triggerDownload('proxy.py'));
-    }
-
-    // 預設結束日為使用者系統當天年月日
-    function formatLocalDate(date) {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
-    }
-
-    const endDateInput = document.getElementById('end-date');
-    if (endDateInput && !endDateInput.value) {
-      endDateInput.value = formatLocalDate(new Date());
-    }
-
-    // 初始化
-    if (window.initCP) window.initCP();
-    if (window.initFT) window.initFT();
-  </script>
-</body>
-</html>
+  
+<script src="libs/xlsx.full.min.js"></script>
+<script src="js/wec_token.js"></script>
+<script src="js/cp_tool.js"></script>
+<script src="js/ft_tool.js"></script>
+<script src="js/yield-ui.js"></script></body></html>
