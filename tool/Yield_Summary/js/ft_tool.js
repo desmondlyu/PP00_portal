@@ -31,7 +31,7 @@
 
   function switchTabFT() {
     updateUIState();
-    if (rawData && ftSummaryData) {
+    if (rawData?.length && ftSummaryData) {
       renderTable();
     }
   }
@@ -43,7 +43,7 @@
     const cpSummaryPanel = document.getElementById('cp-summary-panel');
     if (cpSummaryPanel) cpSummaryPanel.style.display = 'none';
 
-    if (rawData) {
+    if (rawData?.length) {
       tableView.style.display = 'block';
       failsafeView.style.display = 'none';
       exportBtn.disabled = false;
@@ -393,7 +393,7 @@
 
       const tdFailures = document.createElement('td');
       tdFailures.className = 'font-mono';
-      tdFailures.innerHTML = r.topItems.map(item => `<span style="color:#e31a22">${item.name}</span>: ${item.value.toFixed(2)}`).join(' | ');
+      tdFailures.innerHTML = r.topItems.map(item => `<span style="color:#e31a22">${String(item.name).replaceAll("&","&amp;").replaceAll("<","&lt;")}</span>: ${item.value.toFixed(2)}`).join(' | ');
       tr.appendChild(tdFailures);
       rowsBody.appendChild(tr);
     });
@@ -464,6 +464,8 @@
     document.getElementById('status-msg').innerText = msg;
     document.getElementById('status-msg').style.color = color;
   }
+
+  window.groupsFT = () => ftSummaryData || [];
 
   // Expose globally
   window.initFT = initFT;
