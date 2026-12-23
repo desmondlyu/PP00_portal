@@ -661,6 +661,7 @@ export default function App() {
 
   // 更新日誌
   const changelog = [
+    { version: 'v2.0.13', date: '2026-12-23', text: '📊 FT 特性分析圖表新增「匯出 PNG（1×4）」：篩選後的圖卡每四張拼成一張白底高清圖，一鍵下載，報告直接貼，免逐張截圖！', isNew: true },
     { version: 'v2.0.12', date: '2026-12-08', text: '📑 Datasheet 規格比對新增「忽略產品名稱比對」：型號不同、規格相同的兩份規格書也能直接對齊，差異一眼看清，不再滿屏新增／移除！', isNew: true },
     { version: 'v2.0.11', date: '2026-12-01', text: '🧹 AutoDongle 產生器瘦身：移除 Suspend-Resume 選項，專注純淨的 Program／Erase 設定，介面更直覺！一鍵自動收 Log 照舊好用。', isNew: true },
     { version: 'v2.0.10', date: '2026-11-26', text: '🚀 AutoDongle 升級：Auto Loader 一鍵讓 Hub 所有板子自動輸出 Log，免逐顆長按並看完成數！🧩 產生器新增 Alpha_SusRes_1ms 一鍵設定。', isNew: true },
